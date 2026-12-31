@@ -1,0 +1,23 @@
+{
+  "name": "@repo-safety/remote",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Everything that talks to the network: safe repo downloads from GitHub, GitLab and Bitbucket, and package registry lookups.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@repo-safety/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}
