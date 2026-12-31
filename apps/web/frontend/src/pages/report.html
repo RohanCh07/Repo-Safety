@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{> head}}
+  <title>__TITLE__ | Repo-Safety</title>
+  <meta name="description" content="__DESCRIPTION__">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="__TITLE__">
+  <meta property="og:description" content="__DESCRIPTION__">
+  <meta property="og:image" content="__BASE_URL__/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="{{css:report}}">
+  <script src="{{js:report}}" defer></script>
+</head>
+<body data-example="{{json:example}}">
+{{> header}}
+<main id="main" aria-busy="true">
+  <div class="pending" role="status">
+    <h1 id="state">Opening the report</h1>
+    <p id="detail"></p>
+    <div class="belt" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <noscript><p>Reports need JavaScript to be shown.</p></noscript>
+</main>
+{{> footer}}
+</body>
+</html>

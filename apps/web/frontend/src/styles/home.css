@@ -1,0 +1,156 @@
+@import "./base.css";
+
+/* First screen: the promise, the check, and the scanner running edge to edge. */
+.hero { background: linear-gradient(var(--light), var(--tray)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 clamp(2rem, 5vw, 5rem); padding: clamp(1rem, 2.5vw, 2.5rem) 0 0; }
+.pitch { display: contents; }
+h1 { grid-column: 1 / -1; padding-inline: var(--gutter); font-size: clamp(2.6rem, 0.9rem + 6.1vw, 6.5rem); line-height: 0.95; max-width: 13.5em; }
+.lede { padding-left: var(--gutter); max-width: calc(40ch + var(--gutter)); margin-top: clamp(1.25rem, 2.6vw, 2.25rem); font-size: 1.3rem; line-height: 1.42; color: var(--ink-soft); }
+.checker { padding-right: var(--gutter); margin-top: clamp(1.25rem, 2vw, 1.75rem); }
+
+.tabs { display: flex; gap: 0.25rem; }
+.tabs button { border: 0; background: none; padding: 0.55rem 1rem; font-weight: 650; color: var(--ink-soft); border-radius: 6px 6px 0 0; }
+.tabs button:hover { color: var(--ink); }
+.tabs [aria-selected="true"] { background: var(--ink); color: #fff; }
+.tabs [aria-selected="true"]:hover { color: #fff; }
+.checker form { background: var(--ink); color: #fff; padding: 1.25rem; border-radius: 0 6px 6px 6px; }
+.checker form.drop { outline: 3px dashed var(--organic); outline-offset: 4px; }
+.checker label { display: block; font-weight: 600; margin-bottom: 0.6rem; }
+.field { display: flex; gap: 0.5rem; }
+.field > :first-child { flex: 1; min-width: 0; border: 0; border-radius: 4px; padding: 0.75rem 0.9rem; background: #fff; color: var(--ink); }
+.field textarea { font: 0.95rem/1.5 var(--mono); resize: vertical; }
+.field ::placeholder { color: #61758a; opacity: 1; }
+.checker .primary { background: var(--organic); color: var(--ink); align-self: stretch; }
+.checker .primary:hover { background: #ffa347; }
+.checker .primary:disabled { background: #b9c6d2; }
+.note { margin-top: 0.7rem; font-size: 1rem; color: #c8d6e3; }
+.checker a { text-decoration-color: var(--organic); }
+.message { font-weight: 600; color: #ffc48a; }
+.message:not(:empty) { margin-top: 0.6rem; }
+.result:not(:empty) { margin-top: 1rem; padding: 1rem; border-radius: 4px; background: #fff; color: var(--ink); }
+.result strong { display: block; font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+.result ul { list-style: disc; padding-left: 1.2rem; margin-top: 0.4rem; }
+.result[data-verdict="dangerous"] { background: var(--threat); color: #fff; }
+.result[data-verdict="suspicious"] { background: #ffd9ae; }
+.result[data-verdict="clear"] { background: #d9efe3; }
+
+/* The scanner. Two copies of the same list lie on top of each other. The upper
+   one, the repo page, is cut off at --wipe, which uncovers the X-ray below. */
+.scanner { grid-column: 1 / -1; margin-top: clamp(1rem, 3vw, 2.5rem); }
+.stage { --wipe: 62%; position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--light); overflow: hidden; }
+.layer { grid-area: 1 / 1; padding: 0.75rem 0; }
+.row { display: flex; align-items: center; gap: 1rem; height: 4.25rem; padding: 0 var(--gutter); white-space: nowrap; }
+.name { flex: none; width: 11rem; display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; position: relative; z-index: 1; }
+.ico { flex: none; width: 1.15rem; height: 0.9rem; background: var(--steel); border-radius: 2px; }
+.ico.dir { clip-path: polygon(0 0, 42% 0, 55% 18%, 100% 18%, 100% 100%, 0 100%); }
+.ico.file { width: 0.85rem; height: 1.1rem; margin: 0 0.15rem; background: var(--ink-soft); clip-path: polygon(0 0, 62% 0, 100% 32%, 100% 100%, 0 100%); }
+
+.listing { background: var(--light); clip-path: inset(0 0 0 var(--wipe)); }
+.listing .row { justify-content: space-between; box-shadow: inset 0 -1px var(--line); }
+.listing .row:last-child { box-shadow: none; }
+.commit { flex: 1; color: var(--ink-soft); text-align: right; }
+.age { flex: none; width: 8.5rem; text-align: right; color: var(--ink-soft); }
+
+.xray { isolation: isolate; background: radial-gradient(120% 140% at 30% 40%, #fff, #eaf3f9 70%, #d8e6f0); }
+.slab { --c: var(--steel); position: relative; flex: none; align-self: stretch; margin-block: -0.35rem; padding-inline: 1.1rem; display: inline-flex; align-items: center; mix-blend-mode: multiply;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 34%, white), color-mix(in srgb, var(--c) 16%, white) 30%, color-mix(in srgb, var(--c) 26%, white));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, white), inset 0 0 1.4rem color-mix(in srgb, var(--c) 45%, white); border-radius: 5px; }
+.slab.organic { --c: var(--organic); }
+.slab.plant { --c: var(--plant); }
+.slab code { font-size: 0.95rem; }
+/* Real bags overlap, so do these. The offsets are only there for the picture. */
+.s1 { margin-block: -0.9rem -0.6rem; }
+.s2 { padding-right: 9rem; margin-left: -2.2rem; }
+.s3 { margin-left: 1.4rem; padding-right: 5rem; }
+.s3b { margin-left: -4rem; margin-block: 0.2rem; }
+.s4 { margin-left: -1rem; margin-block: -0.8rem; padding-right: 4rem; }
+.s5 { margin-left: 0.8rem; }
+.threat { position: relative; z-index: 1; flex: none; padding: 0.15rem 0.6rem 0.2rem; background: var(--threat); color: #fff; font-weight: 700; border-radius: 3px; }
+
+.beam { position: absolute; inset: 0 auto 0 var(--wipe); width: 3px; margin-left: -1.5px; background: var(--ink); pointer-events: none; }
+.beam svg { position: absolute; top: 50%; left: 50%; translate: -50% -50%; border-radius: 50%; }
+.beam circle { fill: var(--ink); }
+.beam path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#wipe { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.stage:has(#wipe:focus-visible) .beam svg { outline: 3px solid var(--organic); outline-offset: 3px; }
+figcaption { padding: 0.9rem var(--gutter) 1.1rem; background: var(--tray); color: var(--ink-soft); font-size: 1.05rem; }
+
+/* Sections below */
+/* :where() keeps this weak, so a section can set its own padding. */
+:where(main > section) { padding: clamp(3.5rem, 8vw, 7rem) var(--gutter); }
+.intro { max-width: 46rem; }
+.intro p { margin-top: 1.1rem; font-size: 1.2rem; color: var(--ink-soft); }
+
+.triggers { padding-bottom: 0; }
+.triggers ol { margin-top: clamp(2rem, 5vw, 4rem); }
+.triggers li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 5fr); gap: 0.5rem 2.5rem; align-items: start; padding: 1.5rem 0; border-top: 2px solid var(--ink); }
+.triggers h3 { font-size: 1.6rem; }
+.sample { min-width: 0; padding: 0.75rem 1rem; border-radius: 5px; background: color-mix(in srgb, var(--organic) 17%, white); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--organic) 50%, white), inset 0 0 1.2rem color-mix(in srgb, var(--organic) 30%, white); }
+.sample b { display: block; font-weight: 650; color: var(--organic-ink); }
+.sample code { display: block; overflow-wrap: anywhere; }
+.sample.wide { overflow-x: auto; }
+.sample.wide b { position: sticky; left: 0; width: max-content; }
+.sample.wide code { white-space: nowrap; width: max-content; overflow-wrap: normal; }
+.gap { display: inline-block; width: 110rem; height: 0.5rem; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--organic) 70%, white) 0 2px, transparent 2px 0.62rem); }
+.sample mark { background: var(--threat); color: #fff; padding: 0.1rem 0.4rem; border-radius: 3px; }
+
+/* The three answers, in the colours the reports use */
+.answers { padding-inline: 0; padding-bottom: 0; }
+.answers h2 { padding-inline: var(--gutter); }
+.answers dl { margin: clamp(2rem, 4vw, 3rem) 0 0; }
+.answers dl > div { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.75rem clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(1.75rem, 3.4vw, 3rem) var(--gutter); }
+.answers dt { font-size: clamp(2.1rem, 1.1rem + 3.4vw, 4.5rem); font-weight: 850; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
+.answers dd { margin: 0; max-width: 48ch; font-size: 1.2rem; line-height: 1.45; }
+.answers .dangerous { background: var(--threat); color: #fff; }
+.answers .dangerous a { text-decoration-color: #fff; }
+.answers .suspicious { background: #ffb566; }
+.answers .clear { background: #cfe9db; }
+
+.get { padding-bottom: 0; }
+.get table { width: 100%; margin-top: 2.5rem; border-collapse: collapse; }
+.get thead { color: var(--ink-soft); text-align: left; }
+.get thead th { font-weight: 550; padding: 0 2rem 0.6rem 0; }
+.get tbody th { width: 32%; text-align: left; font-weight: 720; font-size: 1.25rem; line-height: 1.3; }
+.get tbody th, .get tbody td { padding: 1.1rem 2rem 1.1rem 0; vertical-align: top; border-top: 1px solid #a9bccb; }
+.get tbody td:last-child { width: 24%; padding-right: 0; font-weight: 600; }
+.soon { color: var(--ink-soft); font-weight: 450; }
+
+.ran-it { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); }
+.ran-it > div p { margin-top: 1.1rem; max-width: 36ch; font-size: 1.2rem; color: var(--ink-soft); }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 1.9rem; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: counter(step); grid-row: span 2; font-size: 3.25rem; font-weight: 850; line-height: 0.85; color: var(--threat); font-variant-numeric: tabular-nums; }
+.steps p { max-width: 60ch; margin-top: 0.25rem; }
+
+.privacy { background: var(--tray); }
+.privacy dl { margin: 2.25rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem 2.5rem; }
+.privacy dt { font-weight: 760; font-size: 1.375rem; }
+.privacy dd { margin: 0.3rem 0 0; }
+
+@media (max-width: 62rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .checker, .lede { padding-inline: var(--gutter); max-width: none; }
+  .triggers li { grid-template-columns: minmax(0, 1fr); }
+  .answers dl > div, .ran-it { grid-template-columns: minmax(0, 1fr); }
+  .privacy dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 47rem) {
+  .row { height: 5.5rem; gap: 0.6rem; }
+  /* Name and warning on one line, the file's contents on the next. */
+  .xray .row { flex-wrap: wrap; align-content: center; gap: 0 0.6rem; }
+  .xray .row::before { content: ""; order: 1; width: 100%; }
+  .xray .name { width: auto; }
+  .slab { order: 2; flex: 0 1 auto; align-self: auto; max-width: 100%; margin: 0.1rem 0 -0.5rem; padding: 0.5rem 0.8rem; }
+  .slab code { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; }
+  .s2 { padding-right: 5rem; }
+  .s3 { display: none; }
+  .threat { font-size: 0.95rem; }
+  .commit { display: none; }
+  .age { width: auto; }
+  .field { flex-direction: column; }
+  .privacy dl { grid-template-columns: minmax(0, 1fr); }
+  .get table, .get tbody, .get tr, .get th, .get td { display: block; width: auto !important; }
+  .get thead { display: none; }
+  .get tbody tr { border-top: 1px solid #a9bccb; padding: 1rem 0; }
+  .get tbody th, .get tbody td { border: 0; padding: 0.15rem 0; }
+}

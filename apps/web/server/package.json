@@ -3,6 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "description": "Repo-Safety web API and scan workers.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

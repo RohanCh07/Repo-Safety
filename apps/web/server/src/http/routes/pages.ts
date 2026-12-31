@@ -61,18 +61,20 @@ export async function pageRoutes(app: FastifyInstance, service: ScanService, pub
   });
 
   const read = (name: string) => readFileSync(path.join(publicDir, name), "utf8").replaceAll("__BASE_URL__", escapeHtml(baseUrl));
-  const home = await compressPage(read("index.html"));
   const reportTemplate = read("report.html");
+  const fillReport = (meta: { title: string; description: string }) =>
+    reportTemplate.replaceAll("__TITLE__", () => escapeHtml(meta.title)).replaceAll("__DESCRIPTION__", () => escapeHtml(meta.description));
+  const home = await compressPage(read("index.html"));
+  const example = await compressPage(fillReport({ title: "Example report", description: "What Repo-Safety finds in a made-up job test with three traps in it." }));
 
   app.get("/", (req, reply) => sendPage(req, reply, home, "public, max-age=300"));
+  app.get("/example", (req, reply) => sendPage(req, reply, example, "public, max-age=300"));
 
   app.get<{ Params: { id: string } }>("/r/:id", async (req, reply) => {
     const { id } = req.params;
     const scan = /^[0-9a-f-]{36}$/.test(id) ? await service.get(id) : undefined;
-    const meta = reportMeta(scan);
-    const html = reportTemplate.replaceAll("__TITLE__", () => escapeHtml(meta.title)).replaceAll("__DESCRIPTION__", () => escapeHtml(meta.description));
     // Reports are for whoever has the link, not for search engines.
     reply.header("x-robots-tag", "noindex").status(scan ? 200 : 404);
-    return sendPage(req, reply, await compressPage(html, 5), "private, no-cache");
+    return sendPage(req, reply, await compressPage(fillReport(reportMeta(scan)), 5), "private, no-cache");
   });
 }
