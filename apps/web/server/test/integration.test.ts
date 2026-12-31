@@ -51,7 +51,7 @@ describe.skipIf(!DB)("Postgres", () => {
 
     const old = record({ status: "running", createdAt: new Date(Date.now() - 40 * 86_400_000), updatedAt: new Date(Date.now() - 86_400_000) });
     await store.create(old);
-    expect(await store.failStuck(new Date(Date.now() - 600_000), "stuck")).toBeGreaterThanOrEqual(1);
+    expect(await store.failStuck(new Date(Date.now() - 600_000), "stuck")).toContain(old.id);
     expect(await store.get(old.id)).toMatchObject({ status: "failed", error: "stuck" });
     expect(await store.deleteOlderThan(new Date(Date.now() - 30 * 86_400_000))).toBeGreaterThanOrEqual(1);
     expect(await store.get(old.id)).toBeUndefined();

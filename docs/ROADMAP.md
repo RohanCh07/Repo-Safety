@@ -94,7 +94,7 @@ Goal: a library and a small CLI (`repo-safety scan <path-or-zip>`) that prints a
 - [x] S3-compatible storage for uploads, deleted right after scanning; reports expire after 30 days
 - [x] Rate limiting, upload size caps, strict Content Security Policy
 - [x] Paste-a-link / upload page and shareable report page (plain HTML/CSS/JS instead of Next.js: no build step, nothing to keep patched)
-- [x] Docker Compose for local development (Postgres, Redis, MinIO, API, 2 workers)
+- [x] Docker Compose for local development (Postgres, Redis, S3 storage, API, 2 workers)
 - [x] Tests: 27 API tests plus Postgres and Redis integration tests
 - [ ] Verify the Docker Compose stack end to end (not run yet: no Docker in the build environment)
 - [ ] Deploy (Fly.io / Render / a small VPS) with a domain and HTTPS

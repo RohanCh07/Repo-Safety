@@ -2,7 +2,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import type { S3Config } from "../../config.js";
 import type { UploadStore } from "./index.js";
 
-/** Any S3-compatible storage: AWS, Cloudflare R2, MinIO. */
+/** Any S3-compatible storage: AWS, Cloudflare R2, Versity. */
 export class S3UploadStore implements UploadStore {
   private readonly client: S3Client;
   private readonly bucket: string;

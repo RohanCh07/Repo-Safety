@@ -76,8 +76,8 @@ export class PgScanStore implements ScanStore {
   }
 
   async failStuck(cutoff: Date, error: string) {
-    const res = await this.pool.query("UPDATE scans SET status = 'failed', error = $2, updated_at = now() WHERE status IN ('queued', 'running') AND updated_at < $1", [cutoff, error]);
-    return res.rowCount ?? 0;
+    const res = await this.pool.query<{ id: string }>("UPDATE scans SET status = 'failed', error = $2, updated_at = now() WHERE status IN ('queued', 'running') AND updated_at < $1 RETURNING id", [cutoff, error]);
+    return res.rows.map((r) => r.id);
   }
 
   async deleteOlderThan(cutoff: Date) {

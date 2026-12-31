@@ -35,7 +35,7 @@ pnpm install && pnpm build
 REPO_SAFETY_INLINE_WORKER=1 node apps/web/server/dist/api.js   # http://localhost:8080
 ```
 
-**Full stack (Postgres, Redis, MinIO, 2 workers):** `docker compose up --build` from the repo root.
+**Full stack (Postgres, Redis, S3 storage, 2 workers):** `docker compose up --build` from the repo root.
 
 **Tests:** `pnpm --filter @repo-safety/web-server test`. To also run the Postgres and Redis integration tests, set `DATABASE_URL` and `REDIS_URL`.
 

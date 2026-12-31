@@ -4,7 +4,7 @@ import { VERSION } from "@repo-safety/core";
 import { repoKey, repoLabel, resolveCommit, SourceError, type FetchLike, type RepoRef } from "@repo-safety/remote";
 import type { JobQueue } from "../queue/index.js";
 import type { ScanStore } from "../storage/scans/index.js";
-import type { UploadStore } from "../storage/uploads/index.js";
+import { uploadKeyFor, type UploadStore } from "../storage/uploads/index.js";
 import type { ScanJob, ScanRecord } from "./model.js";
 
 const MINUTE = 60_000;
@@ -54,7 +54,7 @@ export class ScanService {
     const name = path.basename(fileName || "upload.zip").replace(/[^\w.@ -]/g, "_").slice(0, 120);
     if (!/\.zip$/i.test(name)) throw new SourceError("Only .zip files are supported.");
     const record = newRecord(name);
-    const uploadKey = `uploads/${record.id}.zip`;
+    const uploadKey = uploadKeyFor(record.id);
     await this.deps.uploads.put(uploadKey, data);
     try {
       return await this.enqueue(record, { id: record.id, kind: "upload", uploadKey, fileName: name });

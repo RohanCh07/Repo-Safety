@@ -30,7 +30,7 @@ const app = await buildApp({
 });
 
 const maintain = () =>
-  runMaintenance(services.scans, cfg.reportRetentionDays)
+  runMaintenance(services.scans, services.uploads, cfg.reportRetentionDays)
     .then((r) => (r.deleted || r.stuck) && app.log.info(r, "maintenance"))
     .catch((err) => app.log.error(err));
 const timer = setInterval(maintain, 5 * 60_000);

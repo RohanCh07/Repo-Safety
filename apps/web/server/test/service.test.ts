@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScanLimitError, type Scanner } from "../src/scanner/index.js";
 import { runMaintenance } from "../src/scans/maintenance.js";
 import { processScan } from "../src/scans/processor.js";
+import { uploadKeyFor } from "../src/storage/uploads/index.js";
 import { setup, trapZip } from "./helpers.js";
 
 const repo = { host: "github", owner: "acme", repo: "take-home" } as const;
@@ -89,14 +90,16 @@ describe("limits and cleanup", () => {
   });
 
   it("gives up on stuck scans and deletes old reports", async () => {
-    const { scans } = setup();
+    const { scans, uploads } = setup();
+    await uploads.put(uploadKeyFor("stuck"), trapZip);
     const at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     const base = { status: "running" as const, target: "x", engineVersion: "1" };
     await scans.create({ ...base, id: "stuck", createdAt: at(20), updatedAt: at(20) });
     await scans.create({ ...base, id: "busy", createdAt: at(20), updatedAt: at(1) });
     await scans.create({ ...base, id: "old", status: "done", createdAt: at(60 * 24 * 31), updatedAt: at(60 * 24 * 31) });
-    expect(await runMaintenance(scans, 30)).toEqual({ deleted: 1, stuck: 1 });
+    expect(await runMaintenance(scans, uploads, 30)).toEqual({ deleted: 1, stuck: 1 });
     expect((await scans.get("stuck"))?.status).toBe("failed");
+    expect(await uploads.get(uploadKeyFor("stuck"))).toBeUndefined();
     expect((await scans.get("busy"))?.status).toBe("running");
   });
 });

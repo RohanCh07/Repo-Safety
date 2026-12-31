@@ -33,13 +33,13 @@ export class MemoryScanStore implements ScanStore {
   }
 
   async failStuck(cutoff: Date, error: string) {
-    let n = 0;
+    const ids: string[] = [];
     for (const r of this.rows.values()) {
       if ((r.status !== "queued" && r.status !== "running") || r.updatedAt >= cutoff) continue;
       Object.assign(r, { status: "failed", error, updatedAt: new Date() });
-      n++;
+      ids.push(r.id);
     }
-    return n;
+    return ids;
   }
 
   async deleteOlderThan(cutoff: Date) {

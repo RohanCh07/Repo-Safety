@@ -15,7 +15,7 @@ export interface ScanStore {
   /** The newest finished or running scan with this key, if any. */
   findReusable(q: ReuseQuery): Promise<ScanRecord | undefined>;
   /** Mark scans that haven't moved since `cutoff` as failed. */
-  failStuck(cutoff: Date, error: string): Promise<number>;
+  failStuck(cutoff: Date, error: string): Promise<string[]>;
   deleteOlderThan(cutoff: Date): Promise<number>;
   /** Throws when the store can't be reached. */
   ping(): Promise<void>;
