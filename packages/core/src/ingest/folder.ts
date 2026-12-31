@@ -1,37 +1,38 @@
 import { constants } from "node:fs";
-import { lstat, open, readdir, readlink } from "node:fs/promises";
+import { lstat, open, readdir, readlink, stat } from "node:fs/promises";
 import path from "node:path";
 import type { ScannedFile } from "../types.js";
+import { byteCap, isAutorunFile } from "./classify.js";
 import { IngestError, type IngestLimits } from "./limits.js";
 import { safeRelativePath } from "./paths.js";
-import { decodeText, looksBinary } from "./text.js";
+import { toScannedFile } from "./text.js";
+
+const READ_CONCURRENCY = 32;
 
 /**
  * Folders that are huge and never hold auto-run config: git's object store
  * and installed dependencies. `.git/hooks` and `.git/config` are still read.
  */
-const READ_CONCURRENCY = 32;
-
-const SKIP_DIRS = /(^|\/)(\.git\/(objects|lfs|logs|refs|modules)|node_modules)$/;
+const SKIP_DIRS = /(^|\/)(\.git\/(objects|lfs|logs|refs|modules)|node_modules)$/i;
 
 /**
  * Read a folder from disk. Symlinks are recorded but never followed, so a
  * link to ~/.ssh cannot pull files from outside the folder into the scan.
  */
 export async function readFolder(root: string, limits: IngestLimits): Promise<ScannedFile[]> {
-  const rootStat = await lstat(root).catch(() => undefined);
-  if (!rootStat || !rootStat.isDirectory()) {
+  const rootStat = await stat(root).catch(() => undefined);
+  if (!rootStat?.isDirectory()) {
     throw new IngestError("not-found", `Not a folder: ${root}`);
   }
 
   const files: ScannedFile[] = [];
   let entries = 0;
   let totalBytes = 0;
-  const queue: string[] = [""];
+  const queue: string[] = [""]; // read with an index: shift() is slow on wide trees
   const pending: { rel: string; abs: string; index: number }[] = [];
 
-  while (queue.length > 0) {
-    const rel = queue.shift()!;
+  for (let q = 0; q < queue.length; q++) {
+    const rel = queue[q]!;
     const abs = path.join(root, rel);
     const dirents = await readdir(abs, { withFileTypes: true });
     dirents.sort((a, b) => a.name.localeCompare(b.name));
@@ -59,25 +60,29 @@ export async function readFolder(root: string, limits: IngestLimits): Promise<Sc
     }
   }
 
+  // Files that can run by themselves go first, so padding the folder with
+  // junk can't use up the byte budget before they are read.
+  const jobs = [...pending.filter((j) => isAutorunFile(j.rel)), ...pending.filter((j) => !isAutorunFile(j.rel))];
+
   // Read file contents in parallel; the walk above only collected paths.
   let next = 0;
   const worker = async () => {
-    while (next < pending.length) {
-      const job = pending[next++]!;
-      const st = await lstat(job.abs);
-      if (!st.isFile()) continue;
-      if (st.size > limits.maxFileBytes) {
-        files[job.index] = { path: job.rel, size: st.size, isBinary: false, isSymlink: false, skipped: "too-large" };
-        continue;
-      }
+    while (next < jobs.length) {
+      const job = jobs[next++]!;
+      const st = await lstat(job.abs).catch(() => undefined);
+      if (!st?.isFile()) continue;
+      const cap = byteCap(job.rel, limits);
       // Local folders are the user's own disk, so going over budget doesn't
       // abort: the file is listed but not read. (ZIP uploads still abort.)
-      if (totalBytes + st.size > limits.maxTotalBytes) {
+      if (st.size > cap || totalBytes + st.size > limits.maxTotalBytes) {
         files[job.index] = { path: job.rel, size: st.size, isBinary: false, isSymlink: false, skipped: "too-large" };
         continue;
       }
       totalBytes += st.size;
-      files[job.index] = toScannedFile(job.rel, await readCapped(job.abs, Math.min(st.size, limits.maxFileBytes)));
+      const data = await readCapped(job.abs, st.size).catch(() => undefined);
+      files[job.index] = data
+        ? toScannedFile(job.rel, data)
+        : { path: job.rel, size: st.size, isBinary: false, isSymlink: false, skipped: "unreadable" };
     }
   };
   await Promise.all(Array.from({ length: READ_CONCURRENCY }, worker));
@@ -100,11 +105,4 @@ async function readCapped(file: string, cap: number): Promise<Buffer> {
   } finally {
     await fh.close();
   }
-}
-
-export function toScannedFile(p: string, buf: Buffer): ScannedFile {
-  if (looksBinary(buf)) {
-    return { path: p, size: buf.length, isBinary: true, isSymlink: false, skipped: "binary" };
-  }
-  return { path: p, size: buf.length, isBinary: false, isSymlink: false, content: decodeText(buf) };
 }

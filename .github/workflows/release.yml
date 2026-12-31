@@ -1,0 +1,47 @@
+# Push a tag such as v0.2.0 to build every download and attach it to a GitHub release.
+# A store is only published to when its secret exists in the repo's settings.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Public address of the web app. The browser extension talks to it.
+      REPO_SAFETY_API: ${{ vars.REPO_SAFETY_API }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm build && pnpm test
+      - name: Pack the downloads
+        run: |
+          mkdir out
+          (cd apps/vscode && pnpm run package -o "$GITHUB_WORKSPACE/out/repo-safety.vsix")
+          (cd apps/browser/dist/chrome && zip -qr "$GITHUB_WORKSPACE/out/repo-safety-chrome.zip" .)
+          (cd apps/browser/dist/firefox && zip -qr "$GITHUB_WORKSPACE/out/repo-safety-firefox.zip" .)
+      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: VS Code Marketplace
+        if: env.VSCE_PAT != ''
+        run: pnpm --dir apps/vscode exec vsce publish --packagePath "$GITHUB_WORKSPACE/out/repo-safety.vsix"
+      - name: Open VSX (Cursor, Windsurf, VSCodium)
+        if: env.OVSX_PAT != ''
+        run: npx --yes ovsx publish out/repo-safety.vsix
+      - name: npm
+        if: env.NODE_AUTH_TOKEN != ''
+        run: pnpm --filter repo-safety publish --no-git-checks --access public

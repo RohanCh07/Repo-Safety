@@ -27,6 +27,17 @@ export function safeRelativePath(raw: string, maxDepth: number): string {
 }
 
 /**
+ * Windows drops trailing dots and spaces from names when it unpacks a ZIP, so
+ * ".vscode./tasks.json " lands on disk as ".vscode/tasks.json".
+ */
+export function trimLikeWindows(p: string): string {
+  return p
+    .split("/")
+    .map((part) => part.replace(/[. ]+$/, "") || part)
+    .join("/");
+}
+
+/**
  * GitHub/GitLab archives wrap everything in one top-level folder
  * ("repo-main/..."). Strip it so rules see ".vscode/tasks.json" at the root.
  */

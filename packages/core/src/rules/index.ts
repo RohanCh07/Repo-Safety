@@ -1,41 +1,44 @@
 import type { Rule } from "../types.js";
-import { buildScriptsRule } from "./build-scripts.js";
-import { dependenciesRule } from "./dependencies.js";
-import { devcontainerRule } from "./devcontainer.js";
-import { gitHooksRule } from "./git-hooks.js";
-import { jetbrainsRule } from "./jetbrains.js";
-import { obfuscationRule } from "./obfuscation.js";
-import { packageScriptsRule } from "./package-scripts.js";
-import { pythonInstallRule } from "./python-install.js";
-import { symlinkRule } from "./symlinks.js";
-import { vscodeSettingsRule } from "./vscode-settings.js";
-import { vscodeTasksRule } from "./vscode-tasks.js";
+import { buildScriptsRule } from "./code/build-scripts.js";
+import { dataTheftRule } from "./code/data-theft.js";
+import { hiddenUnicodeRule } from "./code/hidden-unicode.js";
+import { obfuscationRule } from "./code/obfuscation.js";
+import { aiAgentsRule } from "./editor/ai-agents.js";
+import { devcontainerRule } from "./editor/devcontainer.js";
+import { jetbrainsRule } from "./editor/jetbrains.js";
+import { vscodeSettingsRule } from "./editor/vscode-settings.js";
+import { vscodeTasksRule } from "./editor/vscode-tasks.js";
+import { coverageRule } from "./files/coverage.js";
+import { symlinkRule } from "./files/symlinks.js";
+import { gitHooksRule } from "./git/git-hooks.js";
+import { dependenciesRule } from "./install/dependencies.js";
+import { lockfilesRule } from "./install/lockfiles.js";
+import { packageManagersRule } from "./install/package-managers.js";
+import { packageScriptsRule } from "./install/package-scripts.js";
+import { pythonInstallRule } from "./install/python-install.js";
 
 /** Every built-in rule. Add new rules here. */
 export const builtinRules: Rule[] = [
+  // Opening the folder
   vscodeTasksRule,
   vscodeSettingsRule,
   devcontainerRule,
   jetbrainsRule,
-  packageScriptsRule,
-  pythonInstallRule,
+  aiAgentsRule,
+  // Using git
   gitHooksRule,
+  // Installing
+  packageScriptsRule,
+  packageManagersRule,
+  pythonInstallRule,
+  dependenciesRule,
+  lockfilesRule,
+  // Building and running
   buildScriptsRule,
   obfuscationRule,
-  dependenciesRule,
+  hiddenUnicodeRule,
+  dataTheftRule,
+  // Everything else
   symlinkRule,
+  coverageRule,
 ];
-
-export {
-  buildScriptsRule,
-  dependenciesRule,
-  devcontainerRule,
-  gitHooksRule,
-  jetbrainsRule,
-  obfuscationRule,
-  packageScriptsRule,
-  pythonInstallRule,
-  symlinkRule,
-  vscodeSettingsRule,
-  vscodeTasksRule,
-};

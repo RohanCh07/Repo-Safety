@@ -1,6 +1,21 @@
 {
   "name": "@repo-safety/web-frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Static pages for the Repo-Safety web app, served by @repo-safety/web-server."
+  "type": "module",
+  "description": "Landing page and report page of the Repo-Safety web app. Plain HTML, CSS and TypeScript, built to static files.",
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@fontsource-variable/sofia-sans": "^5.2.0",
+    "@fontsource/commit-mono": "^5.2.0",
+    "@repo-safety/core": "workspace:*",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
 }

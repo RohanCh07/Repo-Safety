@@ -1,33 +1,29 @@
 # Repo-Safety for VS Code
 
-Checks a folder for auto-run traps (folder-open tasks, settings that start programs, install scripts, git hooks, hidden code) **without running any of its code**, and shows what it found in the Problems panel.
+Checks a project from a stranger for traps that run code on your computer, **without running any of it**. Works in VS Code and editors built on it, such as Cursor, Windsurf and VSCodium.
 
-## How it protects you
-
-- The extension declares support for **Restricted Mode**, so it runs even when you haven't trusted the folder yet. Restricted Mode is what stops tasks from auto-running, so this is the moment to check.
-- On startup it scans every untrusted workspace folder. If it finds a trap it shows a warning that tells you **not** to trust the folder, puts every finding in the Problems panel with its exact line, and sets a red status bar badge.
-- **Safest option:** run `Repo-Safety: Scan a Folder Without Opening It…` or `Repo-Safety: Scan a ZIP File…` from the Command Palette. The code is never opened as a workspace, so nothing in it can run.
-
-> VS Code may show its own "Do you trust the authors?" dialog as soon as a folder opens, before any extension can finish. Choose **No, I don't trust the authors** (Restricted Mode), let Repo-Safety finish, then decide. To skip that dialog entirely, set `"security.workspace.trust.startupPrompt": "never"` so new folders always open in Restricted Mode.
-
-## Commands
+## Before you clone or open it
 
 | Command | What it does |
 |---|---|
-| Repo-Safety: Scan This Workspace | Rescan the open folders |
-| Repo-Safety: Scan a Folder Without Opening It… | Pick any folder and scan it without opening it |
-| Repo-Safety: Scan a ZIP File… | Scan a downloaded ZIP without extracting it |
-| Repo-Safety: Show Last Report | Show the full plain-English report |
+| **Repo-Safety: Check a Repo Link Before Cloning…** | Checks a GitHub, GitLab or Bitbucket link |
+| **Repo-Safety: Check a Command Before Running It…** | Explains a command someone asked you to paste |
+| **Repo-Safety: Scan a Folder Without Opening It…** | Checks a folder that isn't open, so nothing in it can start |
+| **Repo-Safety: Scan a ZIP File…** | Checks a ZIP without unpacking it |
 
-Setting `repoSafety.scanOnOpen`: `untrusted` (default), `always` or `never`.
+This is the safest way to use it.
 
-## Develop
+## When you open a folder
 
-```bash
-pnpm install
-pnpm --filter @repo-safety/core build
-pnpm --filter repo-safety-vscode build   # bundles to dist/extension.js
-pnpm --filter repo-safety-vscode test
-```
+The extension also works in Restricted Mode, which is what stops tasks from starting by themselves. It checks every folder you haven't trusted, and every other folder the first time you open it. Findings appear in the Problems panel on the exact line.
 
-Press F5 in VS Code with this folder open to launch an Extension Development Host. Package with `pnpm --filter repo-safety-vscode package` (needs `@vscode/vsce`).
+> When VS Code asks "Do you trust the authors?", choose **No**, let Repo-Safety finish, then decide.
+
+**Cursor and some other editors have Workspace Trust turned off**, so a trap can start before any extension gets to look. Set `security.workspace.trust.enabled` to `true`, and check links before you clone.
+
+## Settings
+
+- `repoSafety.scanOnOpen`: `new` (default), `always` or `never`.
+- `repoSafety.checkPackagesOnline`: ask npm and PyPI about the project's dependencies. Off by default for folders and ZIPs, because it sends package names to those registries. Nothing else leaves your computer.
+
+"No known traps found" lowers the risk. It can't guarantee that a project is safe.

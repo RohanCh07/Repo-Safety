@@ -1,27 +1,31 @@
-# Repo-Safety browser extension
+# Repo-Safety for the browser
 
-Shows a risk badge next to the repo name on GitHub repo pages: **Dangerous**, **Suspicious** or **No traps found**. Click it for the full report. The toolbar icon shows the same verdict (`!`, `?` or `✓`).
+Puts the verdict next to the repo's name on GitHub, GitLab and Bitbucket. Click it for the full report.
 
-It sends only the repo's owner and name to your Repo-Safety server (`apps/web`), which scans the public repo and caches the result per commit. Nothing is downloaded to your machine.
+- **Right-click a repo link** and choose "Check this repo with Repo-Safety" before you open it.
+- **Select a command** on any page and choose "Check this command with Repo-Safety". It is checked on the page that opens, not sent to the server.
+
+## What it sends
+
+The address of the public repo you are looking at, and the commit shown, go to your Repo-Safety server. Private repos on GitHub are never sent. When the page doesn't say that a repo is public, the extension asks for a click first. You can turn automatic checks off in the options.
 
 ## Try it
 
 ```bash
-pnpm install && pnpm build                                     # builds core, server and this extension
-REPO_SAFETY_INLINE_WORKER=1 node apps/web/server/dist/api.js     # server on http://localhost:8080
+pnpm install && pnpm build
+node apps/web/server/dist/api.js      # the server, on http://localhost:8080
 ```
 
-- **Chrome / Edge:** open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, choose `apps/browser/dist`.
-- **Firefox:** open `about:debugging#/runtime/this-firefox`, **Load Temporary Add-on**, choose `apps/browser/dist/manifest.json`.
+- **Chrome, Edge, Brave, Opera:** open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose `apps/browser/dist/chrome`.
+- **Firefox 140 or newer:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose `apps/browser/dist/firefox/manifest.json`.
 
-Point it at a deployed server from the extension's options page (https only, except localhost).
+For a store build, set the address of your server: `REPO_SAFETY_API=https://your.domain pnpm --filter @repo-safety/browser build`.
 
 ## Files
 
 | File | Role |
 |---|---|
-| `src/content.ts` | Finds the repo from the URL (GitHub navigates without page loads), draws the badge using text only |
-| `src/background.ts` | Calls the server's `/api/repos/github/:owner/:repo`, polls until the scan is done, caches for an hour, sets the toolbar badge |
-| `src/options.ts` | Server URL setting, asks for host permission for custom servers |
-| `src/shared.ts` | URL parsing and badge text (unit tested) |
-| `static/` | Manifest (MV3), CSS, options page |
+| `src/content.ts` | Finds the repo and commit on the page, draws the badge |
+| `src/background.ts` | Talks to the server, right-click menu, toolbar icon |
+| `src/shared.ts` | Page addresses, badge text and settings |
+| `static/` | Manifest, styles, icons, options page |

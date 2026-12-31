@@ -1,63 +1,67 @@
 # Repo-Safety
 
-**Is this repo safe to open?** Repo-Safety checks an untrusted repository or ZIP, such as a "take-home coding test" from a recruiter, for hidden auto-run traps *before* it touches your machine.
+**See what's inside a repo before you open it.** Some "take-home tests" and freelance projects are traps: they run malware as soon as you open the folder, install the packages or use git. Repo-Safety reads a project without running anything in it and tells you which of those steps would set something off, with the file, the line and a plain-English reason.
 
-It looks for things like VS Code tasks that run when a folder opens, git hooks hidden in ZIPs, npm install scripts, obfuscated code and suspicious dependencies. It returns a verdict (**Safe / Suspicious / Dangerous**) with the exact file, line and a plain-English reason.
+It gives one of three answers: **dangerous**, **suspicious** or **no known traps found**. It never says "safe", because no scan can promise that.
 
-> A scan reduces risk. It cannot guarantee a repo is safe.
+## Use it
 
-## How it's delivered
-
-| Surface | What it does | Folder |
+| When you are | Use | Folder |
 |---|---|---|
-| Scanning engine | The shared rule engine. Never executes anything from a scanned repo. | `packages/core` |
-| VS Code extension | Scans a folder locally while VS Code is in Restricted Mode, before you click "Trust". | `apps/vscode` |
-| Web app | Paste a link or upload a ZIP and get a shareable report. | `apps/web` |
-| Browser extension | Shows a risk badge on GitHub repo pages. | `apps/browser` |
-
-## Quick start
+| Sent a link, a ZIP or a command | The web app: paste it, get a report you can share | [`apps/web`](apps/web) |
+| Looking at a repo on GitHub, GitLab or Bitbucket | The browser extension: the verdict next to the repo's name | [`apps/browser`](apps/browser) |
+| Opening it in VS Code, Cursor, Windsurf or VSCodium | The editor extension: checks the folder while it's still in Restricted Mode, and links before you clone | [`apps/vscode`](apps/vscode) |
+| In a terminal, or letting an AI agent work | The command line tool, which is also an MCP server | [`packages/cli`](packages/cli) |
+| Reviewing pull requests | The GitHub Action below | [`action.yml`](action.yml) |
 
 ```bash
 pnpm install && pnpm build
-node packages/core/dist/cli.js scan ./some-take-home-test   # CLI
-REPO_SAFETY_INLINE_WORKER=1 node apps/web/server/dist/api.js  # web app on :8080
+
+node packages/cli/dist/cli.js https://github.com/owner/repo      # a link, folder or ZIP
+node packages/cli/dist/cli.js command "curl https://... | sh"    # a command you were told to paste
+node apps/web/server/dist/api.js                                 # the web app on http://localhost:8080
 ```
 
-## Repository layout
+## GitHub Action
 
-```
-Repo-Safety/
-├── docs/                  Roadmap and design notes
-├── packages/
-│   └── core/              Shared scanning engine (TypeScript)
-│       ├── src/
-│       │   ├── ingest/    Safe ZIP/folder reading: size limits, zip-slip and zip-bomb protection
-│       │   ├── rules/     One file per rule (tasks.json, package.json scripts, git hooks, ...)
-│       │   ├── scoring/   Severity weights and the overall verdict
-│       │   └── report/    The JSON report format shared by every surface
-│       └── test/
-│           └── fixtures/
-│               ├── malicious-like/  Harmless samples that only imitate traps
-│               └── benign/          Normal repos that must not be flagged
-├── apps/
-│   ├── vscode/            VS Code extension
-│   ├── web/
-│   │   ├── server/        Fastify API and BullMQ scan workers
-│   │   └── frontend/      Static HTML/CSS/JS pages
-│   └── browser/           Browser extension (Manifest V3)
-└── .github/workflows/     CI
+Checks the repo on every push. Traps fail the job, and findings show up on the lines they are about.
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@v4
+  - uses: RohanCh07/Repo-Safety@v0.2.0   # exists once the first release is tagged
+    with:
+      fail-on: dangerous                 # or suspicious, or never
+      sarif-file: repo-safety.sarif
+  - uses: github/codeql-action/upload-sarif@v3
+    if: always()
+    with:
+      sarif_file: repo-safety.sarif
 ```
 
-## Tech stack
+## How it fits together
 
-TypeScript on Node 20+ everywhere, pnpm workspaces, Vitest. Web app: Fastify, BullMQ + Redis, Postgres, S3-compatible storage (MinIO locally), plain HTML/CSS/JS pages, Docker Compose. See [docs/ROADMAP.md](docs/ROADMAP.md) for the full plan.
+```
+packages/core      the scanning engine: reads files, runs rules, writes reports. Never uses the network.
+packages/remote    repo links, downloads and npm/PyPI lookups, all through one guarded client
+packages/cli       command line tool and MCP server
+apps/web           API, scan workers, landing page and report page
+apps/vscode        editor extension
+apps/browser       browser extension
+```
 
-## Scanning this repo itself
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design, [docs/ROADMAP.md](docs/ROADMAP.md) what is done and what is next.
 
-Running the scanner on this repository reports **Dangerous**. That is expected: `packages/core/test/fixtures/malicious-like/` holds harmless imitations of every trap so the tests can prove each rule works.
+## Working on it
 
-## Safety rules for contributors
+`pnpm build`, `pnpm lint` and `pnpm test` cover every package. The Postgres and Redis tests run when `DATABASE_URL` and `REDIS_URL` are set.
 
-- **Never put real malware in this repo.** Test fixtures only *imitate* trap patterns with harmless commands (for example `echo hello`).
-- The scanner must **never execute** anything from a scanned repo. Analysis is read-only.
-- Treat every input as hostile: limit sizes, block path traversal, scan in isolated workers.
+- **Never put real malware in this repo.** Test files only imitate traps, with harmless commands such as `echo hello` and addresses ending in `.invalid`.
+- **Never run anything from a scanned project.** Everything is read-only.
+- **Treat every input as hostile.** Cap sizes, check paths, and only show report data as text.
+- **Found a way around the scanner?** Add it to `packages/core/test/evasion.test.ts` first, then fix the rule.
+
+Scanning this repo reports "dangerous". That is expected, because `packages/core/test/fixtures/malicious-like/` imitates every trap.

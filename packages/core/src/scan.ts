@@ -1,44 +1,58 @@
+import { createContext } from "./context.js";
 import { readFolder } from "./ingest/folder.js";
 import { resolveLimits, type IngestLimits } from "./ingest/limits.js";
 import { readZipBuffer, readZipFile } from "./ingest/zip.js";
 import { buildReport } from "./report/index.js";
 import { builtinRules } from "./rules/index.js";
-import type { Finding, Rule, RuleContext, ScanReport, ScannedFile } from "./types.js";
+import type { Finding, RepoOrigin, Rule, ScanReport, ScannedFile, SourceKind } from "./types.js";
 
 export interface ScanOptions {
   limits?: Partial<IngestLimits>;
   rules?: Rule[];
   /** Shown in the report instead of the path. */
   label?: string;
+  /** For repo scans: which repository and commit this is. */
+  origin?: RepoOrigin;
+  /** For repo scans: paths `git clone` would bring that the archive left out. */
+  missingFiles?: string[];
+  /** For repo scans: files fetched separately because the archive left them out. */
+  extraFiles?: ScannedFile[];
+  /** Findings from checks outside this engine, such as registry lookups. */
+  extraFindings?: Finding[];
 }
 
 /** Scan files that are already in memory. Nothing is executed. */
-export function scanFiles(files: ScannedFile[], source: "folder" | "zip", target: string, opts: ScanOptions = {}, startedAt = Date.now()): ScanReport {
-  const ctx: RuleContext = { files, byPath: new Map(files.map((f) => [f.path, f])), source };
-  const findings: Finding[] = [];
+export function scanFiles(files: ScannedFile[], source: SourceKind, target: string, opts: ScanOptions = {}, startedAt = Date.now()): ScanReport {
+  if (opts.extraFiles?.length) files = [...files, ...opts.extraFiles];
+  const ctx = createContext(files, source, opts.missingFiles);
+  const findings: Finding[] = [...(opts.extraFindings ?? [])];
   for (const rule of opts.rules ?? builtinRules) {
     try {
-      findings.push(...rule.check(ctx));
+      for (const f of rule.check(ctx)) findings.push(f);
     } catch (err) {
-      // A broken rule must never hide other findings.
+      // A broken rule must never hide other findings, or pass as "clear".
       findings.push({
         ruleId: rule.id,
-        severity: "info",
+        severity: "suspicious",
         title: "A check could not finish",
-        explanation: `The "${rule.title}" check failed on this repo (${(err as Error).message}). Other checks still ran.`,
+        explanation: `The "${rule.title}" check failed on this repo (${(err as Error).message}). Other checks still ran, but this one gives no answer.`,
         file: "",
       });
     }
   }
-  return buildReport(opts.label ?? target, source, findings, {
-    filesSeen: files.length,
-    filesRead: files.filter((f) => f.content !== undefined).length,
-    bytesRead: files.reduce((n, f) => n + (f.content !== undefined ? f.size : 0), 0),
-    skippedLarge: files.filter((f) => f.skipped === "too-large").length,
-    skippedBinary: files.filter((f) => f.skipped === "binary").length,
-    symlinks: files.filter((f) => f.isSymlink).length,
-    durationMs: Date.now() - startedAt,
-  });
+
+  const stats = { filesSeen: files.length, filesRead: 0, bytesRead: 0, skippedLarge: 0, skippedBinary: 0, symlinks: 0, durationMs: 0 };
+  for (const f of files) {
+    if (f.content !== undefined) {
+      stats.filesRead++;
+      stats.bytesRead += f.size;
+    }
+    if (f.skipped === "too-large") stats.skippedLarge++;
+    if (f.skipped === "binary") stats.skippedBinary++;
+    if (f.isSymlink) stats.symlinks++;
+  }
+  stats.durationMs = Date.now() - startedAt;
+  return buildReport({ target: opts.label ?? target, source, findings, stats, origin: opts.origin });
 }
 
 export async function scanFolder(dir: string, opts: ScanOptions = {}): Promise<ScanReport> {
@@ -53,8 +67,8 @@ export async function scanZip(file: string, opts: ScanOptions = {}): Promise<Sca
   return scanFiles(files, "zip", file, opts, start);
 }
 
-export async function scanZipBuffer(buf: Buffer, opts: ScanOptions & { label: string }): Promise<ScanReport> {
+export async function scanZipBuffer(buf: Buffer, opts: ScanOptions & { label: string; source?: "zip" | "repo" }): Promise<ScanReport> {
   const start = Date.now();
   const files = await readZipBuffer(buf, resolveLimits(opts.limits));
-  return scanFiles(files, "zip", opts.label, opts, start);
+  return scanFiles(files, opts.source ?? "zip", opts.label, opts, start);
 }

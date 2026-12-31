@@ -79,7 +79,7 @@ describe("benign fixtures", () => {
   it("a normal project produces no findings", async () => {
     const r = await scanFolder(good("plain-node-app"));
     expect(r.findings).toEqual([]);
-    expect(r.verdict).toBe("safe");
+    expect(r.verdict).toBe("clear");
     expect(r.score).toBe(0);
   });
 });

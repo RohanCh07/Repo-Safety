@@ -1,31 +1,26 @@
-import { DEFAULT_API } from "./shared.js";
+import { loadSettings } from "./shared.js";
 
-const input = document.getElementById("api") as HTMLInputElement;
+const api = document.getElementById("api") as HTMLInputElement;
+const auto = document.getElementById("auto") as HTMLInputElement;
 const status = document.getElementById("status")!;
 
-chrome.storage.sync.get("api").then(({ api }) => {
-  input.value = typeof api === "string" && api ? api : DEFAULT_API;
+void loadSettings().then((s) => {
+  api.value = s.api;
+  auto.checked = s.auto;
 });
 
-document.getElementById("save")!.addEventListener("click", async () => {
-  let url: URL;
-  try {
-    url = new URL(input.value.trim());
-  } catch {
-    status.textContent = "That isn't a valid URL.";
-    return;
-  }
-  if (url.protocol !== "https:" && url.hostname !== "localhost") {
-    status.textContent = "Use https (http is only allowed for localhost).";
-    return;
-  }
-  // Ask for permission to call a custom server; the default localhost one is already allowed.
-  const origin = `${url.origin}/*`;
-  const granted = url.hostname === "localhost" || (await chrome.permissions.request({ origins: [origin] }));
-  if (!granted) {
-    status.textContent = "Permission denied, not saved.";
-    return;
-  }
-  await chrome.storage.sync.set({ api: url.origin });
-  status.textContent = "Saved.";
+document.getElementById("form")!.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  status.textContent = await save();
 });
+
+async function save(): Promise<string> {
+  const url = URL.canParse(api.value.trim()) ? new URL(api.value.trim()) : undefined;
+  if (!url) return "That address isn't valid. It should look like https://example.com.";
+  const local = url.hostname === "localhost";
+  if (url.protocol !== "https:" && !local) return "Use an https address. Plain http only works for localhost.";
+  // The extension can only call servers it was allowed to.
+  if (!local && !(await chrome.permissions.request({ origins: [`https://${url.hostname}/*`] }))) return "Not saved, because access to that server was refused.";
+  await chrome.storage.sync.set({ api: url.origin, auto: auto.checked });
+  return "Saved.";
+}

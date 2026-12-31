@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scanFolder } from "../src/index.js";
-import { lookalikeOf } from "../src/rules/dependencies.js";
+import { lookalikeOf } from "../src/index.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bad = (name: string) => scanFolder(path.join(here, "fixtures/malicious-like", name));
