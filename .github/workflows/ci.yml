@@ -4,17 +4,74 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm build
       - run: pnpm lint
       - run: pnpm test
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+          REDIS_URL: redis://localhost:6379
+
+  # The GitHub Action from this repo must catch a trap and let an ordinary project through.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: An ordinary project passes
+        uses: ./
+        with:
+          path: packages/core/test/fixtures/benign/plain-node-app
+          online: "false"
+      - name: A trap fails the job
+        id: trap
+        continue-on-error: true
+        uses: ./
+        with:
+          path: packages/core/test/fixtures/malicious-like/vscode-folder-open
+          sarif-file: trap.sarif
+          online: "false"
+      - run: test "${{ steps.trap.outcome }}" = failure && grep -q vscode-autorun-task trap.sarif
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 180 api worker
+      - name: Scan a ZIP through the whole stack
+        run: |
+          (cd packages/core/test/fixtures/malicious-like && zip -qr "$RUNNER_TEMP/trap.zip" vscode-folder-open)
+          id=$(curl -fsS -F "file=@$RUNNER_TEMP/trap.zip" localhost:8080/api/scans/upload | jq -r .id)
+          for _ in $(seq 30); do
+            body=$(curl -fsS "localhost:8080/api/scans/$id")
+            [ "$(jq -r .status <<< "$body")" = done ] && break
+            sleep 1
+          done
+          jq -e '.report.verdict == "dangerous"' <<< "$body"
+      - if: failure()
+        run: docker compose logs

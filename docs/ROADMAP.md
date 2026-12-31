@@ -1,11 +1,36 @@
 # Roadmap
 
-Each phase ends with something that works and can be shown. Later phases build on the shared engine in `packages/core`.
+Each phase ends with something that works and can be shown. Later phases build on the shared engine in `packages/core`. Phases 0 to 5 were the first build. Version 0.2 closed the gaps found in review, and "Next" is what comes after it.
+
+## Version 0.2
+- [x] Close the ways to hide a trap: padded files, NUL bytes, the git-lfs exception, files left out of GitHub's ZIP
+- [x] "No known traps found" instead of "Safe", and tests that try to sneak past the scanner
+- [x] Reports say which step sets a trap off: open, AI agent, git, install, build, run
+- [x] New checks: AI agent config, invisible characters, package manager config, lockfiles, wrappers, code that collects secrets
+- [x] Package lookups on npm and PyPI: missing, removed as malware, or days old
+- [x] Backend in layers, one limited thread per scan, results cached by commit
+- [x] Command line tool, MCP server, GitHub Action with SARIF, command checker
+- [x] VS Code: check a link or command first. Browser: GitLab, Bitbucket, right-click
+- [x] Landing page, new report page, Android share target
+- [x] False-alarm check on 81 popular npm, PyPI and Go packages: 65 clear, 13 suspicious, 3 dangerous
+- [ ] First deployment with a domain, then store listings (see `site.config.mjs` and `release.yml`)
+
+The three "dangerous" ones: browser-cookie3 really does read browser cookies, and numpy and scipy ship a documentation script (MathJax) that runs text as code. The last two are false alarms worth fixing.
+
+## Next
+- [ ] Explanations by an LLM for unusual scripts, off by default and treated as an opinion next to the rules
+- [ ] ZIP checks inside the browser, so the file never leaves the computer
+- [ ] Private repos through a GitHub App, then a team plan
+- [ ] Reports of fake recruiters and their repos, reviewed by a person before they are shown
+- [ ] JetBrains plugin
+- [ ] Real syntax trees (Tree-sitter) to follow data across files
+
+Not planned: a public "verified clean" badge for READMEs. Scammers would be the first to use it.
 
 ## Phase 0: Project setup
 - [x] Monorepo layout (pnpm workspaces), README, roadmap
 - [x] TypeScript and Vitest config (`pnpm lint` type-checks)
-- [ ] ESLint/Prettier
+- [x] Linting with oxlint (typescript-eslint doesn't support TypeScript 7 yet)
 - [x] GitHub Actions: install, lint, test on every push
 
 ## Phase 1: Scanning engine (`packages/core`)
@@ -30,7 +55,7 @@ Goal: a library and a small CLI (`repo-safety scan <path-or-zip>`) that prints a
 - [x] Symlinks that point outside the project
 
 **Scoring and report**
-- [x] Severity weights and verdict: any Dangerous → Dangerous; Suspicious findings → Suspicious; else Safe
+- [x] Severity weights and verdict: any Dangerous → Dangerous; Suspicious findings → Suspicious; else no known traps
 - [x] JSON report + readable terminal output
 
 **Tests**
@@ -46,7 +71,7 @@ Goal: a library and a small CLI (`repo-safety scan <path-or-zip>`) that prints a
 - [x] `eval` / `new Function` / `exec` on decoded or downloaded data (line-based; string literals ignored)
 - [ ] Same check with real ASTs (Tree-sitter) to follow data across lines
 - [x] Suspicious dependencies: typosquats of popular npm/PyPI names, Git/URL dependencies, unofficial package indexes
-- [ ] Non-existent or brand-new packages (needs registry lookups, see Phase 6)
+- [x] Non-existent or brand-new packages (added in 0.2)
 - [x] False-positive pass on 21 popular repos (results below)
 - [x] Performance: typical repo scans in under 30 seconds
 
@@ -58,7 +83,8 @@ Goal: a library and a small CLI (`repo-safety scan <path-or-zip>`) that prints a
 - [x] Show findings in the Problems panel with clickable file/line
 - [x] Commands: scan workspace, scan a folder without opening it, scan a ZIP, show report; status bar verdict
 - [ ] Integration tests with `@vscode/test-electron`
-- [ ] Icon, marketplace listing, publish to the VS Code Marketplace and Open VSX
+- [x] Icon and package
+- [ ] Marketplace listing, publish to the VS Code Marketplace and Open VSX
 
 ## Phase 4: Web app (`apps/web`)
 - [x] Fastify API: `POST /api/scans` (repo link), `POST /api/scans/upload` (ZIP), `GET /api/scans/:id`, badge endpoint
@@ -77,20 +103,13 @@ Goal: a library and a small CLI (`repo-safety scan <path-or-zip>`) that prints a
 ## Phase 5: Browser extension (`apps/browser`)
 - [x] Manifest V3, loads in Chrome and Edge; Firefox manifest settings included
 - [x] Content script adds a risk badge next to the repo name on GitHub (floating badge if GitHub's markup changes)
-- [x] Background worker calls the web API, polls until the scan finishes, caches for an hour, sets the toolbar badge
+- [x] Background worker calls the web API, polls until the scan finishes, caches briefly, sets the toolbar badge
 - [x] Click the badge to open the full report
 - [x] Options page for a custom server URL (https only, permission requested at save time)
 - [x] Tested end to end in headless Chromium against the real API (GitHub page and download faked)
-- [ ] Test on live github.com pages and in Firefox
-- [ ] Icons, store listings, publish to Chrome Web Store and Firefox Add-ons
-- [ ] GitLab and Bitbucket pages
-
-## Phase 6: Later
-- [ ] LLM explanations of findings and second-opinion review of suspicious files
-- [ ] Dependency reputation checks against npm/PyPI
-- [ ] Image and binary payload heuristics
-- [ ] Disposable sandbox on a separate host (gVisor or Firecracker), no network egress, behavior report
-- [ ] Public API for CI and recruiting tools; team plans
+- [x] Tested on live GitHub, GitLab and Bitbucket pages in Chromium
+- [x] Icons, GitLab and Bitbucket pages, separate Firefox build
+- [ ] Test in Firefox, store listings
 
 ## Done looks like
 - Catches every harmless test sample that imitates a known trap, with exact file and line

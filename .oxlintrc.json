@@ -25,7 +25,9 @@
     "unicorn/consistent-function-scoping": "off",
     "promise/always-return": "off",
     "unicorn/require-post-message-target-origin": "off",
-    "unicorn/prefer-add-event-listener": "off"
+    "unicorn/prefer-add-event-listener": "off",
+    "typescript/no-extraneous-class": "off",
+    "no-underscore-dangle": "off"
   },
   "ignorePatterns": [
     "**/dist/**",
