@@ -1,7 +1,7 @@
 import { riskyCommandReasons, strongRiskReasons } from "../../lib/commands.js";
 import { isObject, locate, parseJsonc } from "../../lib/json.js";
 import { dirname, isVendored, resolveIn } from "../../lib/paths.js";
-import { quote } from "../../lib/text.js";
+import { andList, quote } from "../../lib/text.js";
 import type { Finding, Rule, RuleContext, ScannedFile } from "../../types.js";
 
 const RULE_ID = "npm-lifecycle-script";
@@ -56,8 +56,8 @@ export const packageScriptsRule: Rule = {
             explanation:
               `The "${name}" script runs ${quote(command)} automatically when you run ${tool}${isNpm ? " (or yarn / pnpm install)" : ""}.` +
               (chain.commands.length > 1 ? ` That in turn runs ${chain.commands.slice(1, 4).map((c) => quote(c)).join(" and ")}.` : "") +
-              (reasons.length ? ` The command ${reasons.join(", ")}.` : "") +
-              (fileReasons.length ? ` The file it runs, ${fileReasons[0]!.path}, ${[...new Set(fileReasons.map((f) => f.r))].join(", ")}.` : "") +
+              (reasons.length ? ` The command ${andList(reasons)}.` : "") +
+              (fileReasons.length ? ` The file it runs, ${fileReasons[0]!.path}, ${andList([...new Set(fileReasons.map((f) => f.r))])}.` : "") +
               (dangerous ? "" : " Many real projects have install scripts, so check what it does rather than panicking."),
             recommendation: isNpm
               ? "Install with `npm install --ignore-scripts`, or read the script and any file it runs first."
@@ -76,7 +76,7 @@ export const packageScriptsRule: Rule = {
           trigger: "build",
           title: `${isNpm ? "npm" : "Composer"} script runs a risky command`,
           explanation:
-            `The "${name}" script runs ${quote(command)}, which ${reasons.join(", ")}. ` +
+            `The "${name}" script runs ${quote(command)}, which ${andList(reasons)}. ` +
             `It only runs when someone starts it by hand, but take-home tests usually tell you to do exactly that.`,
           recommendation: "Read what this script does before running it.",
           file: file.path,

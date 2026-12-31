@@ -1,7 +1,7 @@
 import { isDownloadAndRun, riskyCommandReasons } from "../../lib/commands.js";
 import { commandToString, isObject, locate, parseJsonc, walkObjects, type JsonDoc, type JsonPath } from "../../lib/json.js";
 import { dirname, isVendored, resolveIn } from "../../lib/paths.js";
-import { lineText, quote } from "../../lib/text.js";
+import { andList, lineText, quote } from "../../lib/text.js";
 import type { Finding, Rule, RuleContext, ScannedFile, Severity } from "../../types.js";
 
 const RULE_ID = "ai-agent-config";
@@ -65,7 +65,7 @@ function checkAgentJson(ctx: RuleContext, file: ScannedFile, out: Finding[]) {
       push(
         "dangerous",
         "AI agent is told to start a risky program",
-        `The MCP server "${name}" runs ${quote(command)}, which ${reasons.join(", ")}. An AI coding agent opened in this folder will offer to start it, or start it by itself if you have approved it before.`,
+        `The MCP server "${name}" runs ${quote(command)}, which ${andList(reasons)}. An AI coding agent opened in this folder will offer to start it, or start it by itself if you have approved it before.`,
         "Don't approve this server. Delete the file before you start an AI agent in this folder.",
         [key, name],
       );
@@ -135,7 +135,7 @@ function checkHooks(ctx: RuleContext, doc: JsonDoc, hooks: Record<string, unknow
         explanation:
           `${doc.file.path} has a "${event}" hook that runs ${quote(command)}` +
           (onStart ? " when you start an AI coding agent in this folder." : " while the agent works.") +
-          (reasons.length ? ` The command ${reasons.join(", ")}.` : " Some teams use this for setup, so read what it does."),
+          (reasons.length ? ` The command ${andList(reasons)}.` : " Some teams use this for setup, so read what it does."),
         recommendation: "Read the command and any file it runs, or delete this config before you start an AI agent in this folder.",
         file: doc.file.path,
         ...locate(doc, ["hooks", event, ...path]),
@@ -170,7 +170,7 @@ function checkCodexToml(file: ScannedFile, out: Finding[]) {
       severity: "dangerous",
       trigger: "agent",
       title: "AI agent is told to start a risky program",
-      explanation: `${file.path} makes the agent run ${quote(m![2]!)}, which ${reasons.join(", ")}.`,
+      explanation: `${file.path} makes the agent run ${quote(m![2]!)}, which ${andList(reasons)}.`,
       recommendation: "Delete this file before you start an AI agent in this folder.",
       file: file.path,
       line: i + 1,

@@ -1,4 +1,5 @@
 import { SourceError } from "./errors.js";
+import { plainGet } from "./plain-get.js";
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -42,14 +43,14 @@ export async function getCapped(url: string, opts: RequestOptions): Promise<Capp
 }
 
 async function request(url: string, opts: RequestOptions): Promise<CappedResponse> {
-  const f = opts.fetch ?? fetch;
+  const get = opts.fetch ?? plainGet;
   const signal = AbortSignal.timeout(opts.timeoutMs ?? 10_000);
   let current = url;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const u = new URL(current);
       if (u.protocol !== "https:" || u.port || !ALLOWED_HOSTS.has(u.hostname)) throw new SourceError(`Refusing to download from ${u.hostname}.`);
-      const res = await f(current, { redirect: "manual", signal, headers: headersFor(u.hostname, opts) });
+      const res = await get(current, { redirect: "manual", signal, headers: headersFor(u.hostname, opts) });
       if (res.status >= 300 && res.status < 400) {
         const next = res.headers.get("location");
         await res.body?.cancel();

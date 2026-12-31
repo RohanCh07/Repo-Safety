@@ -1,7 +1,7 @@
 import { commandToString, isObject, locate, parseJsonc, walkObjects, type JsonDoc, type JsonPath } from "../../lib/json.js";
 import { riskyCommandReasons, strongRiskReasons } from "../../lib/commands.js";
 import { dirname, isVendored } from "../../lib/paths.js";
-import { quote } from "../../lib/text.js";
+import { andList, quote } from "../../lib/text.js";
 import type { Finding, Rule } from "../../types.js";
 
 const OS_BLOCKS = ["windows", "linux", "osx"];
@@ -67,7 +67,7 @@ function checkTask(doc: JsonDoc, task: Record<string, unknown>, path: JsonPath, 
         `The task "${label}" is set to run on "folderOpen". As soon as you open this folder in VS Code and trust it, ` +
         `it runs ${command ? quote(command) : "a command"} on your computer without you clicking anything. ` +
         "Editors based on VS Code, such as Cursor, may not ask you first." +
-        (reasons.length ? ` The command ${reasons.join(", ")}.` : "") +
+        (reasons.length ? ` The command ${andList(reasons)}.` : "") +
         (hidden ? " It is also set up so you don't see it run." : "") +
         (atRoot ? "" : " It sits in a subfolder, so it only fires if that subfolder is opened directly."),
       recommendation: "Do not trust this folder in VS Code. Delete the task or the runOptions block, or open the project only in a disposable sandbox.",
@@ -86,7 +86,7 @@ function checkTask(doc: JsonDoc, task: Record<string, unknown>, path: JsonPath, 
     trigger: "build",
     title: "VS Code task runs a risky command",
     explanation:
-      `The task "${label}" runs ${quote(command)}, which ${reasons.join(", ")}. ` +
+      `The task "${label}" runs ${quote(command)}, which ${andList(reasons)}. ` +
       "It does not start by itself, but it would run if you or a README step tells you to run this task.",
     recommendation: "Read exactly what this command does before running the task.",
     file: doc.file.path,

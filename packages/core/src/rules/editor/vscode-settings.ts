@@ -1,7 +1,7 @@
 import { riskyCommandReasons } from "../../lib/commands.js";
 import { isObject, locate, parseJsonc } from "../../lib/json.js";
 import { isVendored } from "../../lib/paths.js";
-import { quote } from "../../lib/text.js";
+import { andList, quote } from "../../lib/text.js";
 import type { Finding, Rule, RuleContext, Severity } from "../../types.js";
 
 /** Setting names that tell VS Code or an extension which program to start. */
@@ -105,7 +105,7 @@ export const vscodeSettingsRule: Rule = {
               `"${key}" is set to ${quote(s)}. ` +
                 (inRepo
                   ? `That points to ${inRepo}, a file shipped with this repo, so VS Code or an extension will run it as if it were a normal tool.`
-                  : `The value ${reasons.join(", ")}.`),
+                  : `The value ${andList(reasons)}.`),
               "Remove this setting, or check exactly what that file is before trusting the folder.",
             );
             break;

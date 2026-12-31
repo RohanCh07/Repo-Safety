@@ -59,6 +59,12 @@ describe("downloads", () => {
 });
 
 describe("resolveCommit", () => {
+  it("finds the branch in links to a folder and in branch names with a slash", async () => {
+    const only = (branch: string) => async (url: string) => (url.endsWith(`/commits/${encodeURIComponent(branch)}`) || url.endsWith(`/commits/${branch}`) ? ok(SHA) : status(404));
+    expect(await resolveCommit({ ...repo, ref: "main/src/app" }, { fetch: only("main") })).toBe(SHA);
+    expect(await resolveCommit({ ...repo, ref: "feature/login" }, { fetch: only("feature/login") })).toBe(SHA);
+    await expect(resolveCommit({ ...repo, ref: "gone/src" }, { fetch: only("main") })).rejects.toThrow(/not found/);
+  });
   it("still reads public repos when the token is expired or limited", async () => {
     const fetch = async (_url: string, init?: RequestInit) => (new Headers(init?.headers).get("authorization") ? status(404) : ok(SHA));
     expect(await resolveCommit(repo, { fetch, githubToken: "expired" })).toBe(SHA);

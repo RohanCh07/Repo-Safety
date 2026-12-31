@@ -1,5 +1,5 @@
 import { isVendored, SOURCE_FILE } from "../../lib/paths.js";
-import { findLine } from "../../lib/text.js";
+import { andList, findLine } from "../../lib/text.js";
 import type { Finding, Rule } from "../../types.js";
 
 const RULE_ID = "data-theft";
@@ -44,7 +44,7 @@ export const dataTheftRule: Rule = {
           severity: "dangerous",
           trigger: "run",
           title: "Code looks for passwords, wallets or keys on your computer",
-          explanation: `${file.path} refers to ${places.map((p) => p.what).join(", ")}. Programs that go through several of these are usually stealing them.`,
+          explanation: `${file.path} refers to ${andList(places.map((p) => p.what))}. Programs that go through several of these are usually stealing them.`,
           recommendation: "Do not run this project. If you already did, change your passwords and move any crypto to a new wallet from another device.",
           file: file.path,
           ...findLine(content, places[0]!.re),

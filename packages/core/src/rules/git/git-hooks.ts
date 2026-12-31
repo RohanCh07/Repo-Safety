@@ -1,6 +1,6 @@
 import { isDownloadAndRun, riskyCommandReasons } from "../../lib/commands.js";
 import { basename, dirname, isVendored } from "../../lib/paths.js";
-import { findLine, lineText } from "../../lib/text.js";
+import { andList, findLine, lineText } from "../../lib/text.js";
 import type { Finding, Rule, RuleContext, ScannedFile, Severity } from "../../types.js";
 
 const RULE_ID = "git-hooks";
@@ -101,7 +101,7 @@ function checkHook(ctx: RuleContext, file: ScannedFile, out: Finding[]) {
     explanation:
       `${shipped ? "This project ships" : "This folder has"} ${file.path}. Git runs this script automatically during normal commands ` +
       `(for example "${hookTrigger(name)}"). ` +
-      (reasons.length ? `The script ${reasons.join(", ")}. ` : "") +
+      (reasons.length ? `The script ${andList(reasons)}. ` : "") +
       (shipped
         ? "Hooks are never copied by git clone, so someone put it there on purpose."
         : "If you downloaded this folder rather than cloning it yourself, someone put it there on purpose."),

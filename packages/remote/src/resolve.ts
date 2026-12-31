@@ -12,16 +12,32 @@ const NOT_FOUND = "Repository or branch not found (private repos aren't supporte
  */
 export async function resolveCommit(repo: RepoRef, req: HostRequest = {}): Promise<string | undefined> {
   if (repo.ref && /^[0-9a-f]{40}$/.test(repo.ref)) return repo.ref;
-  let viaApi: Awaited<ReturnType<(typeof hosts)["github"]["commitFromApi"]>> = { kind: "unknown" };
   try {
-    viaApi = await hosts[repo.host].commitFromApi(repo, req);
+    let missing = 0;
+    const candidates = refCandidates(repo.ref);
+    for (const ref of candidates) {
+      const answer = await hosts[repo.host].commitFromApi({ ...repo, ref }, req);
+      if (answer.kind === "found") return answer.commit;
+      if (answer.kind === "unknown") break;
+      missing++;
+    }
+    if (missing === candidates.length) throw new SourceError(NOT_FOUND, 404);
   } catch (err) {
     if (err instanceof SourceError && err.status < 500) throw err;
   }
-  if (viaApi.kind === "found") return viaApi.commit;
-  if (viaApi.kind === "missing") throw new SourceError(NOT_FOUND, 404);
   // The API has a low hourly limit without a token. Git's own protocol doesn't.
   return commitFromGit(repo, req).catch(() => undefined);
+}
+
+/**
+ * In ".../tree/main/src" the branch is "main", in ".../tree/feature/login" it
+ * is "feature/login", and the link alone doesn't say which. Git never allows
+ * both "a" and "a/b" as branches, so trying each length can't pick a wrong one.
+ */
+function refCandidates(ref: string | undefined): (string | undefined)[] {
+  const parts = ref?.split("/") ?? [];
+  if (parts.length < 2) return [ref];
+  return parts.slice(0, 5).map((_, i) => parts.slice(0, i + 1).join("/"));
 }
 
 /** The same request `git ls-remote` makes. The default branch comes first. */
@@ -34,7 +50,7 @@ export async function commitFromGit(repo: RepoRef, req: HostRequest = {}): Promi
     truncate: true,
   });
   if (res.status !== 200) return undefined;
-  const wanted = repo.ref ? [`refs/heads/${repo.ref}`, `refs/tags/${repo.ref}^{}`, `refs/tags/${repo.ref}`] : ["HEAD"];
+  const wanted = refCandidates(repo.ref).flatMap((ref) => (ref ? [`refs/heads/${ref}`, `refs/tags/${ref}^{}`, `refs/tags/${ref}`] : ["HEAD"]));
   const refs = new Map<string, string>();
   for (const m of res.body.toString("latin1").matchAll(/([0-9a-f]{40}) ([^\0\n]+)/g)) refs.set(m[2]!, m[1]!);
   for (const name of wanted) if (refs.has(name)) return refs.get(name);

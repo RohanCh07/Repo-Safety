@@ -1,6 +1,6 @@
 import { riskyCommandReasons } from "../../lib/commands.js";
 import { isVendored } from "../../lib/paths.js";
-import { findLine, lineText } from "../../lib/text.js";
+import { andList, findLine, lineText } from "../../lib/text.js";
 import type { Finding, Rule } from "../../types.js";
 
 /** setup.py code that runs commands or fetches things while pip installs the package. */
@@ -36,7 +36,7 @@ export const pythonInstallRule: Rule = {
           title: dangerous ? "setup.py runs a risky command during install" : "setup.py runs custom code during install",
           explanation:
             `${file.path} ${exec ? "runs commands or network calls" : "replaces pip's install steps with its own code"}, and pip runs that automatically on \`pip install .\`.` +
-            (reasons.length ? ` The file ${reasons.join(", ")}.` : ""),
+            (reasons.length ? ` The file ${andList(reasons)}.` : ""),
           recommendation: "Read setup.py before installing, or install inside a disposable container.",
           file: file.path,
           ...hit,

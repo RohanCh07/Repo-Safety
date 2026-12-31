@@ -1,7 +1,7 @@
 import { riskyCommandReasons } from "../../lib/commands.js";
 import { commandToString, isObject, locate, parseJsonc } from "../../lib/json.js";
 import { isVendored } from "../../lib/paths.js";
-import { quote } from "../../lib/text.js";
+import { andList, quote } from "../../lib/text.js";
 import type { Finding, Rule } from "../../types.js";
 
 /** Lifecycle hooks, in the order they run. Only initializeCommand runs on your own machine. */
@@ -41,7 +41,7 @@ export const devcontainerRule: Rule = {
             title: "Dev container runs a command on your own computer",
             explanation:
               `"initializeCommand" runs ${quote(command)} directly on your machine (not inside the container) when you choose "Reopen in Container".` +
-              (reasons.length ? ` The command ${reasons.join(", ")}.` : ""),
+              (reasons.length ? ` The command ${andList(reasons)}.` : ""),
             recommendation: "Remove initializeCommand before opening this project in a dev container.",
             file: file.path,
             ...where,
@@ -53,7 +53,7 @@ export const devcontainerRule: Rule = {
             trigger: "open",
             title: "Dev container runs a risky setup command",
             explanation:
-              `"${hook}" runs ${quote(command)} inside the container, and the command ${reasons.join(", ")}. ` +
+              `"${hook}" runs ${quote(command)} inside the container, and the command ${andList(reasons)}. ` +
               "The container limits the damage, but it can still reach the network and any folders mounted into it.",
             recommendation: "Read this command before building the container, and don't mount your home folder or secrets into it.",
             file: file.path,

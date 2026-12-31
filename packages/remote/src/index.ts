@@ -6,3 +6,4 @@ export { DOMAINS, looksLikeRepoUrl, parseRepoUrl, repoKey, repoLabel, type Host,
 export { checkReputation } from "./registry/reputation.js";
 export { commitFromGit, resolveCommit } from "./resolve.js";
 export { collectRepo, collectZip, scanRepo, type CollectedRepo, type RemoteScanOptions } from "./scan-repo.js";
+export { scanTarget, type TargetOptions } from "./scan-target.js";

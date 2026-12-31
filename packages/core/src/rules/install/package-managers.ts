@@ -1,6 +1,6 @@
 import { riskyCommandReasons } from "../../lib/commands.js";
 import { basename, isVendored } from "../../lib/paths.js";
-import { findLine, lineText, quote } from "../../lib/text.js";
+import { andList, findLine, lineText, quote } from "../../lib/text.js";
 import type { Finding, Rule, ScannedFile, Severity, Trigger } from "../../types.js";
 
 const RULE_ID = "package-manager-config";
@@ -39,7 +39,7 @@ export const packageManagersRule: Rule = {
             reasons.length ? "dangerous" : "suspicious",
             "install",
             "pnpm runs a file from the repo during install",
-            `pnpm loads and runs ${file.path} every time you run pnpm install.` + (reasons.length ? ` The file ${reasons.join(", ")}.` : " It is usually used to adjust dependencies."),
+            `pnpm loads and runs ${file.path} every time you run pnpm install.` + (reasons.length ? ` The file ${andList(reasons)}.` : " It is usually used to adjust dependencies."),
             "Read this file before running pnpm install, or use `pnpm install --ignore-pnpmfile`.",
             1,
           );
@@ -58,7 +58,7 @@ export const packageManagersRule: Rule = {
             const cmd = l.match(/<!@?\((.*)/)?.[1];
             const reasons = cmd ? riskyCommandReasons(cmd).filter((r) => r !== "runs inline code") : [];
             if (reasons.length) {
-              add("dangerous", "install", "Native build file runs a risky command", `npm builds ${file.path} automatically during install, and it runs ${quote(cmd!)}, which ${reasons.join(", ")}.`, "Install with `npm install --ignore-scripts`.", i + 1);
+              add("dangerous", "install", "Native build file runs a risky command", `npm builds ${file.path} automatically during install, and it runs ${quote(cmd!)}, which ${andList(reasons)}.`, "Install with `npm install --ignore-scripts`.", i + 1);
             }
           });
           break;

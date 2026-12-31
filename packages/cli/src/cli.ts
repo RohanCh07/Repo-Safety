@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { writeFile } from "node:fs/promises";
 import { checkCommand, formatCommandText, formatMarkdown, formatText, IngestError, toSarif, VERSION, type ScanReport, type Verdict } from "@repo-safety/core";
+import { scanTarget } from "@repo-safety/remote";
 import { parseCommand, USAGE, type FailOn, type Format } from "./args.js";
-import { scanTarget } from "./scan-target.js";
 
 const EXIT: Record<Verdict, number> = { clear: 0, suspicious: 1, dangerous: 2 };
 const ERROR = 3;
@@ -26,7 +26,7 @@ async function main(): Promise<number> {
       return EXIT[report.verdict];
     }
     case "scan": {
-      const report = await scanTarget(cmd.target, cmd.online);
+      const report = await scanTarget(cmd.target, { online: cmd.online, githubToken: process.env["GITHUB_TOKEN"] });
       const text = render(report, cmd.format, cmd.color && process.stdout.isTTY && !cmd.output);
       if (cmd.output) {
         await writeFile(cmd.output, `${text}\n`);

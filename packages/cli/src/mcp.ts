@@ -1,14 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { checkCommand, formatCommandText, formatText, VERSION, type ScanReport } from "@repo-safety/core";
+import { scanTarget } from "@repo-safety/remote";
 import { z } from "zod";
-import { scanTarget } from "./scan-target.js";
 
 /**
  * MCP server, so Claude Code, Cursor and other agents can check a repo before
  * they clone it and a command before they run it.
  */
-export function createMcpServer(scan: (target: string) => Promise<ScanReport> = (t) => scanTarget(t, undefined)): McpServer {
+export function createMcpServer(scan: (target: string) => Promise<ScanReport> = (t) => scanTarget(t, { githubToken: process.env["GITHUB_TOKEN"] })): McpServer {
   const server = new McpServer({ name: "repo-safety", version: VERSION });
 
   server.registerTool(

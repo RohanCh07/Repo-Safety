@@ -35,3 +35,8 @@ export function quote(s: string, max = 120): string {
   const t = s.replace(/\s+/g, " ").trim();
   return `\`${t.length > max ? `${t.slice(0, max)}…` : t}\``;
 }
+
+/** ["a", "b", "c"] becomes "a, b and c". */
+export function andList(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}

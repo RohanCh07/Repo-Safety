@@ -3,8 +3,17 @@
   "version": "0.2.0",
   "description": "Static scanner that finds auto-run traps in untrusted repositories. Never executes scanned code.",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./command": {
+      "types": "./dist/command.d.ts",
+      "default": "./dist/command.js"
+    }
+  },
   "files": [
     "dist"
   ],
@@ -22,6 +31,5 @@
     "@types/yauzl": "^3.4.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
-  },
-  "private": true
+  }
 }
