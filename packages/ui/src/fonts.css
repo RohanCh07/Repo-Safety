@@ -1,0 +1,10 @@
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans.woff2") format("woff2");
+  font-weight: 1 1000;
+}
+@font-face {
+  font-family: "Commit Mono";
+  src: url("fonts/commit-mono.woff2") format("woff2");
+  font-weight: 400;
+}

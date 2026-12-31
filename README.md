@@ -47,6 +47,7 @@ steps:
 ```
 packages/core      the scanning engine: reads files, runs rules, writes reports. Never uses the network.
 packages/remote    repo links, downloads and npm/PyPI lookups, all through one guarded client
+packages/ui        the look shared by the two extensions
 packages/cli       command line tool and MCP server
 apps/web           API, scan workers, landing page and report page
 apps/vscode        editor extension
