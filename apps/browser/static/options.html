@@ -2,18 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
   <title>Repo-Safety options</title>
   <link rel="stylesheet" href="options.css">
 </head>
-<body>
-  <form id="form">
-    <label class="row"><input id="auto" type="checkbox"> Check public repos as soon as I open them</label>
-    <p>Sends the address of the repo to the server below. Private repos are never sent. When this is off, repos are only checked when you click the badge.</p>
-    <label for="api">Repo-Safety server</label>
-    <input id="api" type="url" required>
-    <button>Save options</button>
-    <p id="status" role="status"></p>
-  </form>
+<body class="rs options">
+  <header><span class="brand" id="brand">Repo-Safety</span></header>
+  <main>
+    <h1>Options</h1>
+    <form id="form">
+      <div class="setting">
+        <div>
+          <label for="auto">Check public repos as I open them</label>
+          <p id="auto-help">Sends the address of the repo to the server below. Private GitHub repos are never sent. When this is off, a repo is only checked when you click its badge.</p>
+        </div>
+        <input id="auto" type="checkbox" role="switch" aria-describedby="auto-help">
+      </div>
+      <div class="setting stacked">
+        <div>
+          <label for="api">Repo-Safety server</label>
+          <p id="api-help">The website that scans the repos. Change it only if you run your own.</p>
+        </div>
+        <input id="api" type="url" required spellcheck="false" aria-describedby="api-help">
+      </div>
+      <div class="save">
+        <button class="primary">Save options</button>
+        <p id="status" role="status"></p>
+      </div>
+    </form>
+    <section aria-labelledby="badges">
+      <h2 id="badges">What the badge tells you</h2>
+      <dl id="legend"></dl>
+    </section>
+  </main>
   <script src="options.js"></script>
 </body>
 </html>

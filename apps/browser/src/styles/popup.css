@@ -1,0 +1,11 @@
+@import "@repo-safety/ui/fonts.css";
+@import "@repo-safety/ui/ui.css";
+
+body { width: 384px; margin: 0; }
+.popup header { display: flex; align-items: center; justify-content: space-between; padding: 12px var(--pad); }
+.popup .checked { display: none; }
+.popup .another { display: flex; padding: 12px var(--pad) 14px; }
+.popup .start { padding: 6px var(--pad) 18px; }
+.popup .start p { margin-top: 10px; color: var(--soft); }
+.popup .answer .verdict { padding-block: 16px 18px; }
+.popup .answer h1 { font-size: 28px; }

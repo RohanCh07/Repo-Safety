@@ -1,3 +1,5 @@
+import type { Step } from "@repo-safety/ui";
+
 declare const REPO_SAFETY_API: string | undefined;
 
 /** Set at build time (see build.mjs). People can point the extension elsewhere in its options. */
@@ -80,6 +82,24 @@ export interface BadgeState {
   commit?: string;
   reportUrl?: string;
   error?: string;
+  /** What each everyday step would set off, for the panel. */
+  steps?: Step[];
+}
+
+/** What the content script tells the toolbar popup about its page. */
+export interface PageStatus {
+  page?: RepoPage;
+  private?: boolean;
+  state?: BadgeState;
+}
+
+/** A repo someone typed or pasted into the popup. */
+export function repoFromLink(text: string): RepoPage | undefined {
+  const link = /(?:https?:\/\/|git@)?(?:www\.)?(github\.com|gitlab\.com|bitbucket\.org)[/:]([^\s"'?#]+)/i.exec(text);
+  if (!link) return undefined;
+  const hostname = link[1]!.toLowerCase();
+  const pathname = `/${link[2]!.replace(/\.git$/, "")}`;
+  return repoFromPage(hostname, pathname, pathname.split("/-/")[0]!.replace(/^\/|\/$/g, ""));
 }
 
 /** Text and tooltip for the badge shown on the page. */
@@ -87,17 +107,17 @@ export function badgeLabel(s: BadgeState): { text: string; title: string } {
   const at = s.commit ? ` Checked at commit ${s.commit.slice(0, 7)}.` : "";
   switch (s.verdict) {
     case "dangerous":
-      return { text: "Repo-Safety: dangerous", title: `${s.summary ?? "Traps found."}${at} Click for the report.` };
+      return { text: "Dangerous", title: `${s.summary ?? "Traps found."}${at}` };
     case "suspicious":
-      return { text: "Repo-Safety: look closer", title: `${s.summary ?? "Items worth checking."}${at} Click for the report.` };
+      return { text: "Look closer", title: `${s.summary ?? "Items worth checking."}${at}` };
     case "clear":
-      return { text: "Repo-Safety: no known traps", title: `No known traps found. This lowers risk but can't guarantee safety.${at} Click for the report.` };
+      return { text: "No known traps", title: `No known traps found. This lowers risk but can't guarantee safety.${at}` };
     case "scanning":
-      return { text: "Repo-Safety: checking…", title: "Checking this repo without running any of its code." };
+      return { text: "Checking…", title: "Checking this repo without running any of its code." };
     case "ask":
-      return { text: "Check with Repo-Safety", title: "Sends the address of this repo to the Repo-Safety server. Only public repos can be checked." };
+      return { text: "Check this repo", title: "Sends the address of this repo to the Repo-Safety server. Only public repos can be checked." };
     case "error":
-      return { text: "Repo-Safety: couldn't check", title: `${s.error ?? "The Repo-Safety server didn't answer."} Click to try again.` };
+      return { text: "Couldn't check", title: s.error ?? "The Repo-Safety server didn't answer." };
   }
 }
 
@@ -124,4 +144,7 @@ export async function loadSettings(): Promise<Settings> {
   return { api: (typeof api === "string" && api ? api : DEFAULT_API).replace(/\/+$/, ""), auto: auto !== false };
 }
 
-export type Message = { type: "check"; page: RepoPage };
+/** To the background script. */
+export type Message = { type: "check"; page: RepoPage } | { type: "font" } | { type: "options" };
+/** To the content script of a tab. */
+export type TabMessage = { type: "status" } | { type: "check" };

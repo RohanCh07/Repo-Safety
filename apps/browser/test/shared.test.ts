@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionBadge, badgeLabel, commitFromGitHubData, repoFromPage } from "../src/shared.js";
+import { actionBadge, badgeLabel, commitFromGitHubData, repoFromLink, repoFromPage } from "../src/shared.js";
 
 const SHA = "a".repeat(40);
 
@@ -30,6 +30,17 @@ describe("repoFromPage", () => {
   });
 });
 
+describe("repoFromLink", () => {
+  it.each([
+    ["https://github.com/acme/app", { host: "github", path: "acme/app" }],
+    ["git clone https://github.com/acme/app.git", { host: "github", path: "acme/app" }],
+    ["git@github.com:acme/app.git", { host: "github", path: "acme/app" }],
+    ["gitlab.com/acme/team/app/-/tree/dev", { host: "gitlab", path: "acme/team/app", ref: "dev" }],
+    ["https://bitbucket.org/acme/app/src/main/?at=x", { host: "bitbucket", path: "acme/app", ref: "main" }],
+  ])("%s", (link, page) => expect(repoFromLink(link)).toEqual(page));
+  it.each(["", "hello", "https://example.com/acme/app", "https://github.com/acme"])("refuses %j", (link) => expect(repoFromLink(link)).toBeUndefined());
+});
+
 it("reads the commit GitHub shows, but only from data about this repo", () => {
   const data = JSON.stringify({ repo: { name: "App", ownerLogin: "acme" }, refInfo: { name: "main", currentOid: SHA } });
   expect(commitFromGitHubData(data, "acme/app")).toBe(SHA);
@@ -40,7 +51,7 @@ it("reads the commit GitHub shows, but only from data about this repo", () => {
 it("badge text never promises safety", () => {
   expect(badgeLabel({ verdict: "dangerous", commit: SHA }).title).toContain("commit aaaaaaa");
   const clear = badgeLabel({ verdict: "clear" });
-  expect(clear.text).toBe("Repo-Safety: no known traps");
+  expect(clear.text).toBe("No known traps");
   expect(clear.title).toMatch(/can't guarantee/);
   expect(actionBadge("dangerous").text).toBe("!");
 });

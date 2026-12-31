@@ -1,7 +1,13 @@
-import { badgeLabel, commitFromGitHubData, loadSettings, repoFromPage, type BadgeState, type Message, type RepoPage } from "./shared.js";
+import { FOLDER, icon, ITEM } from "@repo-safety/ui";
+import { Panel } from "./panel.js";
+import { badgeLabel, commitFromGitHubData, loadSettings, repoFromPage, type BadgeState, type Message, type PageStatus, type RepoPage, type TabMessage } from "./shared.js";
 
 const BADGE_ID = "repo-safety-badge";
 let current = "";
+let status: PageStatus = {};
+let panel: Panel | undefined;
+/** Checks the current repo. A check that is already running is shared. */
+let check: () => Promise<BadgeState> = async () => ({ verdict: "error" });
 
 function currentPage(): RepoPage | undefined {
   const page = repoFromPage(location.hostname, location.pathname, document.body.dataset["projectFullPath"]);
@@ -23,49 +29,71 @@ function visibility(host: RepoPage["host"]): "public" | "private" | "unknown" {
   return "unknown";
 }
 
-function render(state: BadgeState, onClick: () => void) {
-  let badge = document.getElementById(BADGE_ID) as HTMLButtonElement | null;
-  if (!badge) {
-    badge = document.createElement("button");
-    badge.id = BADGE_ID;
-    badge.className = "repo-safety-badge";
-    badge.type = "button";
-    // Next to the repo name when the page has a known header; otherwise in the corner.
-    const name = document.querySelector('[data-testid="repo-name-link"], #repository-container-header strong[itemprop="name"], [data-testid="project-name-content"]');
-    if (name?.parentElement) name.parentElement.append(badge);
-    else {
-      badge.classList.add("floating");
-      document.body.append(badge);
-    }
+function addBadge(name: string): HTMLButtonElement {
+  const badge = document.createElement("button");
+  badge.id = BADGE_ID;
+  badge.className = "repo-safety-badge";
+  badge.type = "button";
+  badge.setAttribute("aria-haspopup", "dialog");
+  badge.setAttribute("aria-expanded", "false");
+  // Next to the repo name when the page has a known header; otherwise in the corner.
+  const title = document.querySelector('[data-testid="repo-name-link"], #repository-container-header strong[itemprop="name"], [data-testid="project-name-content"]');
+  if (title?.parentElement) title.parentElement.append(badge);
+  else {
+    badge.classList.add("floating");
+    document.body.append(badge);
   }
+  panel = new Panel(name, badge, () => void check());
+  badge.addEventListener("click", () => {
+    const state = status.state;
+    if (!state) return;
+    panel?.toggle(state);
+    if (state.verdict === "ask" && panel?.open) void check(); // the badge already says "Check this repo"
+  });
+  return badge;
+}
+
+function render(state: BadgeState) {
+  status.state = state;
+  const badge = document.getElementById(BADGE_ID) ?? addBadge(status.page!.path);
   const { text, title } = badgeLabel(state);
-  const mark = document.createElement("span");
-  mark.className = "repo-safety-mark";
-  badge.replaceChildren(mark, document.createTextNode(text));
+  badge.replaceChildren(icon("repo-safety-mark", [["repo-safety-folder", FOLDER], ["repo-safety-item", ITEM]]), text);
   badge.title = title;
+  badge.setAttribute("aria-label", `Repo-Safety: ${text}`);
   badge.dataset["verdict"] = state.verdict;
-  badge.onclick = onClick;
+  panel?.update(state);
 }
 
 async function update() {
   const page = currentPage();
   const key = page ? `${page.host}/${page.path}` : "";
-  if (key === current && (!page || document.getElementById(BADGE_ID))) return;
+  if (key === current && (!page || status.private || document.getElementById(BADGE_ID))) return;
   current = key;
+  panel?.close();
   document.getElementById(BADGE_ID)?.remove();
-  if (!page || visibility(page.host) === "private") return;
+  status = page ? { page, private: visibility(page.host) === "private" } : {};
+  if (!page || status.private) return;
 
-  const check = async () => {
-    render({ verdict: "scanning" }, () => undefined);
-    const state = await chrome.runtime.sendMessage<Message, BadgeState>({ type: "check", page }).catch(() => ({ verdict: "error" }) as BadgeState);
-    if (current !== key) return; // the person moved on
-    render(state, state.reportUrl ? () => window.open(state.reportUrl, "_blank", "noopener") : () => void check());
-  };
+  let running: Promise<BadgeState> | undefined;
+  check = () =>
+    (running ??= (async () => {
+      render({ verdict: "scanning" });
+      const state = await chrome.runtime.sendMessage<Message, BadgeState>({ type: "check", page }).catch((): BadgeState => ({ verdict: "error" }));
+      if (current === key) render(state); // otherwise the person moved on
+      return state;
+    })().finally(() => (running = undefined)));
   const { auto } = await loadSettings();
   if (current !== key) return;
   if (auto && visibility(page.host) === "public") await check();
-  else render({ verdict: "ask" }, () => void check());
+  else render({ verdict: "ask" });
 }
+
+chrome.runtime.onMessage.addListener((msg: TabMessage, _sender, sendResponse) => {
+  if (msg?.type === "status") sendResponse(status);
+  if (msg?.type !== "check") return false;
+  void check().then(sendResponse);
+  return true; // the answer comes later
+});
 
 // These sites change pages without reloading, so look again when the address changes.
 void update();

@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFonts } from "@repo-safety/ui/fonts";
 import { build } from "esbuild";
 
 // Output: dist/chrome (Chrome, Edge, Brave, Opera) and dist/firefox, each ready to load unpacked or to zip.
@@ -28,13 +29,16 @@ for (const [name, contents] of Object.entries(targets)) {
   const out = `dist/${name}`;
   await mkdir(out, { recursive: true });
   await build({
-    entryPoints: { background: "src/background.ts", content: "src/content.ts", options: "src/options.ts" },
+    entryPoints: { background: "src/background.ts", content: "src/content.ts", popup: "src/popup.ts", options: "src/options.ts" },
     bundle: true,
     format: "iife",
     target: name === "chrome" ? "chrome116" : "firefox140",
     define: { REPO_SAFETY_API: JSON.stringify(api) },
+    loader: { ".css": "text" }, // the panel carries its styles inside its shadow root
     outdir: out,
   });
+  await build({ entryPoints: ["src/styles/popup.css", "src/styles/options.css"], bundle: true, external: ["fonts/*"], outdir: out });
+  await copyFonts(out);
   await cp("static", out, { recursive: true });
   await writeFile(`${out}/manifest.json`, `${JSON.stringify(contents, null, 2)}\n`);
 }

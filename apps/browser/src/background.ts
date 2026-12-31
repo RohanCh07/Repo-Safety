@@ -1,3 +1,5 @@
+import type { ScanReport } from "@repo-safety/core";
+import { stepsOf } from "@repo-safety/ui";
 import { actionBadge, loadSettings, type BadgeState, type Message, type RepoPage } from "./shared.js";
 
 const REPO_LINKS = ["https://github.com/*/*", "https://gitlab.com/*/*", "https://bitbucket.org/*/*"];
@@ -10,6 +12,7 @@ interface Scan {
   id: string;
   status: "queued" | "running" | "done" | "failed";
   error?: string;
+  report?: ScanReport;
 }
 interface Badge extends Scan {
   reportPath: string;
@@ -45,7 +48,16 @@ async function check(page: RepoPage): Promise<BadgeState> {
     const reportUrl = `${api}${badge.reportPath}`;
     if (badge.status !== "done" || !badge.verdict) return { verdict: "error", error: badge.error ?? "The scan didn't finish.", reportUrl };
     const { verdict, score, summary, commit } = badge;
-    const state: BadgeState = { verdict, reportUrl, ...(score === undefined ? {} : { score }), ...(summary ? { summary } : {}), ...(commit ? { commit } : {}) };
+    // The panel shows the steps when it has them. The verdict stands without them.
+    const report = await getJson<Scan>(`${api}/api/scans/${badge.id}`).then((s) => s.report, () => undefined);
+    const state: BadgeState = {
+      verdict,
+      reportUrl,
+      ...(score === undefined ? {} : { score }),
+      ...(summary ? { summary } : {}),
+      ...(commit ? { commit } : {}),
+      ...(report ? { steps: stepsOf(report) } : {}),
+    };
     const ttl = page.ref && COMMIT.test(page.ref) ? COMMIT_CACHE_MS : BRANCH_CACHE_MS;
     await chrome.storage.session.set({ [key]: { until: Date.now() + ttl, state } });
     return state;
@@ -66,6 +78,11 @@ async function finished(url: string): Promise<void> {
 }
 
 chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
+  if (msg?.type === "options") return void chrome.runtime.openOptionsPage();
+  if (msg?.type === "font") {
+    void font().then(sendResponse, () => sendResponse(undefined));
+    return true;
+  }
   if (msg?.type !== "check") return false;
   const tabId = sender.tab?.id;
   const show = (s: BadgeState) => {
@@ -82,8 +99,16 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   return true; // the answer comes later
 });
 
+/** The font for the panel on the page, sent as text so that no file of the extension has to be visible to websites. */
+async function font(): Promise<string> {
+  const bytes = new Uint8Array(await (await fetch(chrome.runtime.getURL("fonts/sofia-sans.woff2"))).arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 /** Open the website with something to check. Commands go after "#", which browsers never send to a server. */
-async function openSite(what: { url?: string; command?: string } = {}) {
+async function openSite(what: { url?: string; command?: string }) {
   const { api } = await loadSettings();
   const target = what.url ? `/?url=${encodeURIComponent(what.url)}` : what.command ? `/#command=${encodeURIComponent(what.command)}` : "/";
   await chrome.tabs.create({ url: api + target });
@@ -96,4 +121,3 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus?.onClicked.addListener((info) => {
   void openSite(info.menuItemId === "link" ? { url: info.linkUrl } : { command: info.selectionText });
 });
-chrome.action.onClicked.addListener(() => void openSite());
