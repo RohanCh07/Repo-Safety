@@ -4,6 +4,8 @@ Checks a project from a stranger for traps that run code on your computer, **wit
 
 ## Before you clone or open it
 
+Use the Repo-Safety icon in the activity bar, or these commands:
+
 | Command | What it does |
 |---|---|
 | **Repo-Safety: Check a Repo Link Before Cloning…** | Checks a GitHub, GitLab or Bitbucket link |
@@ -15,7 +17,7 @@ This is the safest way to use it.
 
 ## When you open a folder
 
-The extension also works in Restricted Mode, which is what stops tasks from starting by themselves. It checks every folder you haven't trusted, and every other folder the first time you open it. Findings appear in the Problems panel on the exact line.
+The extension also works in Restricted Mode, which is what stops tasks from starting by themselves. It checks every folder you haven't trusted, and every other folder the first time you open it. The sidebar shows the answer, the report tab explains every finding, and the Problems panel marks the exact line.
 
 > When VS Code asks "Do you trust the authors?", choose **No**, let Repo-Safety finish, then decide.
 
