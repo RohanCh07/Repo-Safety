@@ -1,5 +1,8 @@
-import type { Finding, Rule } from "../types.js";
-import { commandToString, isObject, isVendored, locate, parseJsonc, quote, riskyCommandReasons } from "./util.js";
+import { riskyCommandReasons } from "../../lib/commands.js";
+import { commandToString, isObject, locate, parseJsonc } from "../../lib/json.js";
+import { isVendored } from "../../lib/paths.js";
+import { quote } from "../../lib/text.js";
+import type { Finding, Rule } from "../../types.js";
 
 /** Lifecycle hooks, in the order they run. Only initializeCommand runs on your own machine. */
 const HOOKS = ["initializeCommand", "onCreateCommand", "updateContentCommand", "postCreateCommand", "postStartCommand", "postAttachCommand"] as const;
@@ -34,6 +37,7 @@ export const devcontainerRule: Rule = {
           findings.push({
             ruleId: "devcontainer-command",
             severity: "dangerous",
+            trigger: "open",
             title: "Dev container runs a command on your own computer",
             explanation:
               `"initializeCommand" runs ${quote(command)} directly on your machine (not inside the container) when you choose "Reopen in Container".` +
@@ -46,6 +50,7 @@ export const devcontainerRule: Rule = {
           findings.push({
             ruleId: "devcontainer-command",
             severity: "suspicious",
+            trigger: "open",
             title: "Dev container runs a risky setup command",
             explanation:
               `"${hook}" runs ${quote(command)} inside the container, and the command ${reasons.join(", ")}. ` +
@@ -62,6 +67,7 @@ export const devcontainerRule: Rule = {
         findings.push({
           ruleId: "devcontainer-command",
           severity: "suspicious",
+          trigger: "open",
           title: "Dev container asks for extra access to your machine",
           explanation: "This container is configured with privileged mode or host access, which lets code inside it reach your real computer.",
           recommendation: "Remove privileged / host options unless you know exactly why the project needs them.",
@@ -74,6 +80,7 @@ export const devcontainerRule: Rule = {
         findings.push({
           ruleId: "devcontainer-command",
           severity: "suspicious",
+          trigger: "open",
           title: "Dev container mounts your home folder or credentials",
           explanation: `The "mounts" setting shares ${quote(mounts)} from your computer with the container, so code inside it can read those files.`,
           recommendation: "Remove mounts of your home folder, SSH keys or cloud credentials.",

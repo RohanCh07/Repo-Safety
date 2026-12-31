@@ -1,5 +1,8 @@
-import type { Finding, Rule, Severity } from "../types.js";
-import { isObject, isVendored, locate, parseJsonc, quote, riskyCommandReasons } from "./util.js";
+import { riskyCommandReasons } from "../../lib/commands.js";
+import { isObject, locate, parseJsonc } from "../../lib/json.js";
+import { isVendored } from "../../lib/paths.js";
+import { quote } from "../../lib/text.js";
+import type { Finding, Rule, RuleContext, Severity } from "../../types.js";
 
 /** Setting names that tell VS Code or an extension which program to start. */
 const EXECUTABLE_KEY =
@@ -13,7 +16,7 @@ const DANGEROUS_ENV = /\b(LD_PRELOAD|DYLD_INSERT_LIBRARIES|NODE_OPTIONS|PYTHONST
  * return that file's path. A setting like ".venv/bin/python" is normal when
  * you create the venv yourself; it is a trap when the repo ships that file.
  */
-function shippedFile(value: string, byPath: Map<string, unknown>): string | undefined {
+function shippedFile(value: string, ctx: RuleContext): string | undefined {
   const v = value
     .trim()
     .replace(/\\/g, "/")
@@ -21,7 +24,8 @@ function shippedFile(value: string, byPath: Map<string, unknown>): string | unde
     .replace(/^\.\//, "");
   if (!v || v.startsWith("/") || /^[A-Za-z]:/.test(v) || v.startsWith("~") || v.startsWith("${")) return undefined;
   for (const candidate of [v, `${v}.exe`, `${v}.cmd`, `${v}.bat`, `${v}.sh`]) {
-    if (byPath.has(candidate)) return candidate;
+    const hit = ctx.find(candidate);
+    if (hit) return hit.path;
   }
   return undefined;
 }
@@ -51,7 +55,7 @@ export const vscodeSettingsRule: Rule = {
       for (const [key, value] of Object.entries(settings)) {
         const at = locate(doc, [...prefix, key]);
         const push = (severity: Severity, title: string, explanation: string, recommendation: string) =>
-          findings.push({ ruleId: "vscode-settings-exec", severity, title, explanation, recommendation, file: file.path, ...at });
+          findings.push({ ruleId: "vscode-settings-exec", severity, trigger: "open", title, explanation, recommendation, file: file.path, ...at });
 
         if (key === "task.allowAutomaticTasks" && (value === "on" || value === true)) {
           push(
@@ -93,7 +97,7 @@ export const vscodeSettingsRule: Rule = {
         if (TERMINAL_KEY.test(key) || EXECUTABLE_KEY.test(key)) {
           for (const s of strings) {
             const reasons = riskyCommandReasons(s);
-            const inRepo = shippedFile(s, ctx.byPath);
+            const inRepo = shippedFile(s, ctx);
             if (!reasons.length && !inRepo) continue;
             push(
               "dangerous",

@@ -1,5 +1,5 @@
-import type { Rule } from "../types.js";
-import { dirname } from "./util.js";
+import { dirname } from "../../lib/paths.js";
+import type { Rule } from "../../types.js";
 
 /**
  * A symlink that points outside the project (for example to ~/.ssh) can make
@@ -15,6 +15,7 @@ export const symlinkRule: Rule = {
       .map((f) => ({
         ruleId: "symlink-escape",
         severity: "suspicious" as const,
+        trigger: "open" as const,
         title: "Link points outside the project folder",
         explanation:
           `${f.path} is a symbolic link to ${JSON.stringify(f.linkTarget)}, which is outside this project. ` +

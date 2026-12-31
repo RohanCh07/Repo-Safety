@@ -9,7 +9,7 @@ const ORDER: Record<Severity, number> = { dangerous: 0, suspicious: 1, info: 2 }
 export function verdictFor(findings: Finding[]): Verdict {
   if (findings.some((f) => f.severity === "dangerous")) return "dangerous";
   if (findings.some((f) => f.severity === "suspicious")) return "suspicious";
-  return "safe";
+  return "clear";
 }
 
 /**

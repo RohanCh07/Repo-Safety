@@ -48,7 +48,8 @@ describe("false-positive tuning", () => {
 
   it("dependencies in test fixtures are ignored", () => {
     const pkg = JSON.stringify({ dependencies: { a: "git+ssh://git@example.invalid/a.git" } });
-    expect(scan([file("test/cases/x/package.json", pkg)]).findings).toEqual([]);
+    const root = file("package.json", "{}");
+    expect(scan([root, file("test/cases/x/package.json", pkg)]).findings).toEqual([]);
     expect(scan([file("package.json", pkg)]).findings).toHaveLength(1);
   });
 });

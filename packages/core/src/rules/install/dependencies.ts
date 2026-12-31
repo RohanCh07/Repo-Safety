@@ -1,8 +1,9 @@
-import type { Finding, Rule } from "../types.js";
-import { isObject, isVendored, locate, parseJsonc, TEST_PATH } from "./util.js";
+import { isObject, locate, parseJsonc } from "../../lib/json.js";
+import { isVendored } from "../../lib/paths.js";
+import type { Finding, Rule } from "../../types.js";
 
 /** A small list of very popular packages; names one edit away are likely typosquats. */
-const POPULAR_NPM = [
+export const POPULAR_NPM = [
   "react", "react-dom", "express", "lodash", "axios", "chalk", "commander", "debug", "dotenv", "moment", "uuid",
   "webpack", "typescript", "eslint", "prettier", "jest", "mocha", "vite", "next", "vue", "angular", "svelte",
   "mongoose", "mongodb", "mysql", "mysql2", "pg", "redis", "ioredis", "sequelize", "prisma", "knex", "socket.io",
@@ -14,13 +15,16 @@ const POPULAR_NPM = [
   "chai", "sinon", "vitest", "turbo", "lerna", "nx", "pnpm", "yarn", "npm", "ws", "minimist", "qs", "ms",
   "zod", "yup", "formik", "redux", "react-redux", "react-router", "react-router-dom", "rxjs", "graphql", "apollo-server",
 ];
-const POPULAR_PYPI = [
+export const POPULAR_PYPI = [
   "requests", "numpy", "pandas", "flask", "django", "fastapi", "pydantic", "boto3", "urllib3", "setuptools",
   "pytest", "scipy", "matplotlib", "pillow", "sqlalchemy", "psycopg2", "pyyaml", "beautifulsoup4", "selenium",
   "tensorflow", "torch", "scikit-learn", "openai", "cryptography", "paramiko", "colorama", "python-dotenv", "uvicorn",
   "web3", "celery", "redis", "jinja2", "click", "aiohttp", "httpx", "attrs", "six", "idna", "certifi",
   "packaging", "wheel", "pip", "rich", "typer", "starlette", "gunicorn", "pymongo", "pytz", "tqdm", "black", "ruff", "mypy",
 ];
+
+/** Real packages that happen to be one letter away from a popular one. */
+const NOT_TYPOS = new Set(["tslint", "mquery", "preact", "enquirer", "nuxt", "parcel", "sinon", "pandoc"]);
 
 /** Edit distance with adjacent swaps, capped at 2 for speed. */
 function distance(a: string, b: string): number {
@@ -39,12 +43,13 @@ function distance(a: string, b: string): number {
 
 export function lookalikeOf(name: string, popular: string[]): string | undefined {
   const n = name.toLowerCase();
-  if (popular.includes(n) || n.length < 4) return undefined;
+  if (popular.includes(n) || n.length < 4 || NOT_TYPOS.has(n)) return undefined;
   const normalized = n.replace(/[-_.]/g, "");
   for (const p of popular) {
     if (p.length < 4) continue;
     if (normalized === p.replace(/[-_.]/g, "") && n !== p) return p;
-    if (distance(n, p) === 1) return p;
+    // Four-letter names collide by chance (nest / next), so those need the check above.
+    if (p.length > 4 && distance(n, p) === 1) return p;
   }
   return undefined;
 }
@@ -62,9 +67,9 @@ export const dependenciesRule: Rule = {
   check(ctx) {
     const findings: Finding[] = [];
     for (const file of ctx.files) {
-      if (isVendored(file.path) || !file.content || TEST_PATH.test(file.path)) continue;
+      if (isVendored(file.path) || !file.content || ctx.isFixture(file.path)) continue;
 
-      if (/(^|\/)package\.json$/.test(file.path)) {
+      if (/(^|\/)package\.json$/i.test(file.path)) {
         const doc = parseJsonc(file);
         if (!doc || !isObject(doc.value)) continue;
         for (const field of DEP_FIELDS) {
@@ -77,6 +82,7 @@ export const dependenciesRule: Rule = {
               findings.push({
                 ruleId: "suspicious-dependency",
                 severity: "suspicious",
+                trigger: "install",
                 title: "Dependency installed from a URL instead of npm",
                 explanation:
                   `"${name}" comes from ${JSON.stringify(spec)} rather than the npm registry, so npm's malware checks never saw it and its contents can change at any time.`,
@@ -85,11 +91,12 @@ export const dependenciesRule: Rule = {
                 ...at,
               });
             }
-            const twin = lookalikeOf(name, POPULAR_NPM);
+            const twin = spec.startsWith("npm:") ? undefined : lookalikeOf(name, POPULAR_NPM);
             if (twin) {
               findings.push({
                 ruleId: "suspicious-dependency",
                 severity: "suspicious",
+                trigger: "install",
                 title: "Package name looks like a typo of a popular package",
                 explanation: `"${name}" is one letter away from the popular package "${twin}". Attackers publish look-alike names to trick people into installing malware.`,
                 recommendation: `Check on npmjs.com that "${name}" is really what the project needs, and not "${twin}".`,
@@ -101,7 +108,8 @@ export const dependenciesRule: Rule = {
         }
       }
 
-      if (/(^|\/)requirements[^/]*\.txt$/.test(file.path)) {
+      if (/(^|\/)requirements[^/]*\.txt$/i.test(file.path)) {
+        const known = new Map<string, string | undefined>();
         file.content.split(/\r?\n/).forEach((raw, i) => {
           const l = raw.trim();
           if (!l || l.startsWith("#")) return;
@@ -109,6 +117,7 @@ export const dependenciesRule: Rule = {
             findings.push({
               ruleId: "suspicious-dependency",
               severity: "suspicious",
+              trigger: "install",
               title: /index-url/.test(l) ? "Installs Python packages from an unofficial index" : "Python dependency installed from a URL",
               explanation: `${file.path} line ${i + 1} pulls packages from outside PyPI (${l.slice(0, 120)}), so they skip PyPI's checks.`,
               recommendation: "Check that source by hand before running pip install.",
@@ -118,12 +127,14 @@ export const dependenciesRule: Rule = {
             });
             return;
           }
-          const name = l.split(/[\s<>=!~;\[@]/)[0] ?? "";
-          const twin = lookalikeOf(name, POPULAR_PYPI);
+          const name = l.split(/[\s<>=!~;[@]/)[0] ?? "";
+          if (!known.has(name)) known.set(name, lookalikeOf(name, POPULAR_PYPI));
+          const twin = known.get(name);
           if (twin) {
             findings.push({
               ruleId: "suspicious-dependency",
               severity: "suspicious",
+              trigger: "install",
               title: "Package name looks like a typo of a popular package",
               explanation: `"${name}" is one letter away from the popular package "${twin}". Look-alike names are a common way to slip malware into installs.`,
               recommendation: `Check on pypi.org that "${name}" is really what the project needs, and not "${twin}".`,

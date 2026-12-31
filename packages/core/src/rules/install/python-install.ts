@@ -1,5 +1,7 @@
-import type { Finding, Rule } from "../types.js";
-import { findLine, isVendored, lineText, riskyCommandReasons } from "./util.js";
+import { riskyCommandReasons } from "../../lib/commands.js";
+import { isVendored } from "../../lib/paths.js";
+import { findLine, lineText } from "../../lib/text.js";
+import type { Finding, Rule } from "../../types.js";
 
 /** setup.py code that runs commands or fetches things while pip installs the package. */
 const SETUP_EXEC = /\b(os\.system|os\.popen|subprocess\.\w+|exec\s*\(|eval\s*\(|__import__\s*\(|urllib\.request|urlopen\s*\(|requests\.(get|post)|socket\.socket|ctypes\.)/;
@@ -17,10 +19,10 @@ export const pythonInstallRule: Rule = {
   check(ctx) {
     const findings: Finding[] = [];
     for (const file of ctx.files) {
-      if (isVendored(file.path) || !file.content || /(^|\/)(site-packages|\.venv|venv|\.tox)\//.test(file.path)) continue;
+      if (isVendored(file.path) || !file.content || /(^|\/)(site-packages|\.venv|venv|\.tox)\//.test(file.path) || ctx.isFixture(file.path)) continue;
       const c = file.content;
 
-      if (/(^|\/)setup\.py$/.test(file.path)) {
+      if (/(^|\/)setup\.py$/i.test(file.path)) {
         const exec = findLine(c, SETUP_EXEC);
         const cmd = findLine(c, SETUP_CMDCLASS);
         const hit = exec ?? cmd;
@@ -30,6 +32,7 @@ export const pythonInstallRule: Rule = {
         findings.push({
           ruleId: "python-install-hook",
           severity: dangerous ? "dangerous" : "suspicious",
+          trigger: "install",
           title: dangerous ? "setup.py runs a risky command during install" : "setup.py runs custom code during install",
           explanation:
             `${file.path} ${exec ? "runs commands or network calls" : "replaces pip's install steps with its own code"}, and pip runs that automatically on \`pip install .\`.` +
@@ -40,12 +43,13 @@ export const pythonInstallRule: Rule = {
         });
       }
 
-      if (/(^|\/)pyproject\.toml$/.test(file.path)) {
+      if (/(^|\/)pyproject\.toml$/i.test(file.path)) {
         const backendPath = findLine(c, /^\s*backend-path\s*=/);
         if (backendPath) {
           findings.push({
             ruleId: "python-install-hook",
             severity: "suspicious",
+            trigger: "install",
             title: "Package builds itself with code from inside the repo",
             explanation: `${file.path} sets "backend-path", so pip runs a build backend shipped in this repo when you install it.`,
             recommendation: "Check the files under backend-path before running pip install.",
@@ -55,12 +59,13 @@ export const pythonInstallRule: Rule = {
         }
       }
 
-      if (/\.pth$/.test(file.path)) {
+      if (/\.pth$/i.test(file.path)) {
         const imp = findLine(c, /^\s*import\s/);
         if (imp) {
           findings.push({
             ruleId: "python-install-hook",
             severity: "dangerous",
+            trigger: "run",
             title: "Python .pth file runs code on every Python start",
             explanation: `${file.path} starts with "import". If it is installed into site-packages, Python runs it every time any Python program starts.`,
             recommendation: "Delete this file. Normal projects do not ship executable .pth files.",

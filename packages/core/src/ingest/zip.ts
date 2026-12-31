@@ -1,9 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
 import yauzl from "yauzl";
 import type { ScannedFile } from "../types.js";
-import { toScannedFile } from "./folder.js";
+import { byteCap, isInstalledDependency } from "./classify.js";
 import { IngestError, type IngestLimits } from "./limits.js";
-import { safeRelativePath, stripCommonRoot } from "./paths.js";
+import { safeRelativePath, stripCommonRoot, trimLikeWindows } from "./paths.js";
+import { toScannedFile } from "./text.js";
 
 const S_IFMT = 0o170000;
 const S_IFLNK = 0o120000;
@@ -49,7 +50,7 @@ export async function readZipBuffer(buf: Buffer, limits: IngestLimits): Promise<
 
   try {
     for await (const entry of zip.eachEntry()) {
-      const p = safeRelativePath(entry.fileName, limits.maxDepth);
+      const p = trimLikeWindows(safeRelativePath(entry.fileName, limits.maxDepth));
       if (p === "" || entry.fileName.endsWith("/")) continue; // directory
 
       if (entry.isEncrypted()) {
@@ -64,7 +65,14 @@ export async function readZipBuffer(buf: Buffer, limits: IngestLimits): Promise<
         throw new IngestError("zip-bomb", `Archive entry ${p} expands suspiciously (possible zip bomb).`);
       }
 
-      if (!isSymlink && claimed > limits.maxFileBytes) {
+      // Shipped node_modules are listed (and reported), never unpacked.
+      if (!isSymlink && isInstalledDependency(p)) {
+        files.push({ path: p, size: claimed, isBinary: false, isSymlink: false, skipped: "dependency" });
+        continue;
+      }
+
+      const cap = isSymlink ? 4096 : byteCap(p, limits);
+      if (!isSymlink && claimed > cap) {
         totalBytes += claimed;
         if (totalBytes > limits.maxTotalBytes) {
           throw new IngestError("too-large", `Archive expands to more than ${limits.maxTotalBytes} bytes.`);
@@ -73,7 +81,7 @@ export async function readZipBuffer(buf: Buffer, limits: IngestLimits): Promise<
         continue;
       }
 
-      const data = await readEntryCapped(zip, entry, isSymlink ? 4096 : limits.maxFileBytes);
+      const data = await readEntryCapped(zip, entry, cap);
       totalBytes += data.length;
       if (totalBytes > limits.maxTotalBytes) {
         throw new IngestError("too-large", `Archive expands to more than ${limits.maxTotalBytes} bytes.`);
