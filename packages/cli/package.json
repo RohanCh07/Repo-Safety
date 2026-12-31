@@ -1,0 +1,33 @@
+{
+  "name": "repo-safety",
+  "version": "0.2.0",
+  "description": "Check a repo, folder, ZIP or terminal command for traps that run code on your computer. Never executes what it scans.",
+  "type": "module",
+  "bin": {
+    "repo-safety": "dist/cli.js"
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RohanCh07/Repo-Safety.git",
+    "directory": "packages/cli"
+  },
+  "keywords": ["security", "malware", "take-home", "coding-test", "supply-chain", "scanner", "mcp"],
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@repo-safety/core": "workspace:*",
+    "@repo-safety/remote": "workspace:*",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0",
+    "zod": "^4.0.0"
+  }
+}

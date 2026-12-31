@@ -1,0 +1,45 @@
+name: Repo-Safety scan
+description: Find traps that run code when a project is opened, installed or used with git.
+author: Rohan Chauhan
+branding: { icon: shield, color: orange }
+
+inputs:
+  path:
+    description: Folder or ZIP to scan, or a repo link.
+    default: .
+  fail-on:
+    description: Fail the job on "suspicious" or "dangerous" findings, or "never".
+    default: dangerous
+  sarif-file:
+    description: Also write a SARIF file here, for github/codeql-action/upload-sarif.
+    default: ""
+  online:
+    description: Look dependencies up on npm and PyPI.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Build Repo-Safety
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npx --yes pnpm@10.28.0 install --frozen-lockfile --ignore-scripts --filter repo-safety...
+        npx --yes pnpm@10.28.0 --filter repo-safety... build
+
+    # Inputs go through env, never into the script text, so they can't inject commands.
+    - name: Scan
+      shell: bash
+      env:
+        CLI: ${{ github.action_path }}/packages/cli/dist/cli.js
+        TARGET: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        SARIF: ${{ inputs.sarif-file }}
+        LOOKUPS: ${{ inputs.online == 'true' && '--online' || '--offline' }}
+      run: |
+        if [ -n "$SARIF" ]; then
+          node "$CLI" "$LOOKUPS" --fail-on never --format sarif --output "$SARIF" -- "$TARGET"
+        fi
+        node "$CLI" "$LOOKUPS" --fail-on never --format markdown --output "$RUNNER_TEMP/repo-safety.md" -- "$TARGET"
+        cat "$RUNNER_TEMP/repo-safety.md" >> "$GITHUB_STEP_SUMMARY"
+        node "$CLI" "$LOOKUPS" --fail-on "$FAIL_ON" -- "$TARGET"
