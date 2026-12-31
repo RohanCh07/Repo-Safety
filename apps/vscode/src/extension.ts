@@ -1,139 +1,126 @@
 import * as vscode from "vscode";
-import { formatText, IngestError, scanFolder, scanZip, type ScanReport } from "@repo-safety/core";
-import { notification, statusText, toDiagnosticSpecs } from "./present.js";
+import { checkCommand, formatCommandText, IngestError, MAX_COMMAND_LENGTH, type ScanReport } from "@repo-safety/core";
+import { looksLikeRepoUrl, parseRepoUrl, scanTarget } from "@repo-safety/remote";
+import { commandNotice, notice, shouldScanOnOpen, type ScanMode } from "./present.js";
+import { Results } from "./results.js";
 
-let diagnostics: vscode.DiagnosticCollection;
-let status: vscode.StatusBarItem;
-let output: vscode.OutputChannel;
-let lastReports: ScanReport[] = [];
-
-const LEVELS = {
-  error: vscode.DiagnosticSeverity.Error,
-  warning: vscode.DiagnosticSeverity.Warning,
-  information: vscode.DiagnosticSeverity.Information,
-};
+const SCANNED = "repoSafety.scanned";
+const settings = () => vscode.workspace.getConfiguration("repoSafety");
 
 export function activate(context: vscode.ExtensionContext) {
-  diagnostics = vscode.languages.createDiagnosticCollection("repo-safety");
-  output = vscode.window.createOutputChannel("Repo-Safety");
-  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-  status.command = "repoSafety.showReport";
-  context.subscriptions.push(diagnostics, output, status);
+  const results = new Results();
+  let latest = 0;
+
+  /** Scan every open folder. Files are only read: nothing from them is executed. */
+  async function scanWorkspace(userRequested: boolean) {
+    const folders = vscode.workspace.workspaceFolders?.filter((f) => f.uri.scheme === "file") ?? [];
+    if (folders.length === 0) {
+      if (userRequested) void vscode.window.showInformationMessage('Repo-Safety: open a folder first, or use "Scan a Folder Without Opening It".');
+      return;
+    }
+    const run = ++latest;
+    results.setStatus("scanning");
+    try {
+      const scanned = [];
+      for (const folder of folders) {
+        scanned.push({ folder, report: await scanTarget(folder.uri.fsPath, { label: folder.name, online: settings().get("checkPackagesOnline", false) }) });
+      }
+      if (run !== latest) return; // a newer scan has started
+      results.clearProblems();
+      for (const { folder, report } of scanned) results.addProblems(folder.uri, report);
+      const reports = scanned.map((s) => s.report);
+      const worst = worstOf(reports);
+      results.setStatus(worst.verdict);
+      results.write(reports);
+      void context.workspaceState.update(SCANNED, true);
+
+      const trusted = vscode.workspace.isTrusted;
+      if (worst.verdict !== "clear" || userRequested) {
+        await results.notify(notice(worst, trusted ? "trusted" : "restricted"), { modal: worst.verdict === "dangerous", problems: true });
+      }
+    } catch (err) {
+      if (run !== latest) return;
+      results.setStatus("error");
+      results.writeText(`The scan could not finish: ${describe(err)}`);
+      if (userRequested) void vscode.window.showErrorMessage(`Repo-Safety: ${describe(err)}`);
+    }
+  }
+
+  /** Scan something that is NOT open here, so nothing in it can run before you decide. */
+  async function scanOutside(target: string, online: boolean) {
+    try {
+      const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Repo-Safety: checking ${target}` }, () => scanTarget(target, { online }));
+      results.write([report]);
+      results.show();
+      await results.notify(notice(report, "outside"));
+    } catch (err) {
+      void vscode.window.showErrorMessage(`Repo-Safety: ${describe(err)}`);
+    }
+  }
+
+  const commands: Record<string, () => unknown> = {
+    scanWorkspace: () => scanWorkspace(true),
+    showReport: () => (results.hasReport ? results.show() : scanWorkspace(true)),
+    async scanLink() {
+      const clipboard = (await vscode.env.clipboard.readText()).trim();
+      const link = await vscode.window.showInputBox({
+        title: "Check a repo before you clone it",
+        prompt: "GitHub, GitLab or Bitbucket link, or a git clone command",
+        value: clipboard.length < 500 && looksLikeRepoUrl(clipboard) ? clipboard : "",
+        ignoreFocusOut: true,
+        validateInput: (text) => {
+          if (!text.trim()) return undefined;
+          try {
+            parseRepoUrl(text);
+            return undefined;
+          } catch (err) {
+            return (err as Error).message;
+          }
+        },
+      });
+      if (link?.trim()) await scanOutside(link.trim(), true);
+    },
+    async scanFolder() {
+      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: "Scan folder" });
+      if (picked?.[0]) await scanOutside(picked[0].fsPath, settings().get("checkPackagesOnline", false));
+    },
+    async scanZip() {
+      const picked = await vscode.window.showOpenDialog({ canSelectFiles: true, filters: { "ZIP archives": ["zip"] }, openLabel: "Scan ZIP" });
+      if (picked?.[0]) await scanOutside(picked[0].fsPath, settings().get("checkPackagesOnline", false));
+    },
+    async checkCommand() {
+      const command = await vscode.window.showInputBox({
+        title: "Check a command before you run it",
+        prompt: "Paste the command here, not in the terminal. It is only read, never run.",
+        ignoreFocusOut: true,
+        validateInput: (text) => (text.length > MAX_COMMAND_LENGTH ? "That is too long to check. Treat it as unsafe." : undefined),
+      });
+      if (!command?.trim()) return;
+      const report = checkCommand(command);
+      results.writeText(formatCommandText(report));
+      await results.notify(commandNotice(report));
+    },
+  };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("repoSafety.scanWorkspace", () => scanWorkspace(true)),
-    vscode.commands.registerCommand("repoSafety.showReport", showReport),
-    vscode.commands.registerCommand("repoSafety.scanFolder", async () => {
-      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: "Scan folder" });
-      if (picked?.[0]) await scanExternal(picked[0], "folder");
+    results,
+    ...Object.entries(commands).map(([name, run]) => vscode.commands.registerCommand(`repoSafety.${name}`, run)),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      if (settings().get<ScanMode>("scanOnOpen", "new") !== "never") void scanWorkspace(false);
     }),
-    vscode.commands.registerCommand("repoSafety.scanZip", async () => {
-      const picked = await vscode.window.showOpenDialog({ canSelectFiles: true, filters: { "ZIP archives": ["zip"] }, openLabel: "Scan ZIP" });
-      if (picked?.[0]) await scanExternal(picked[0], "zip");
-    }),
-    vscode.workspace.onDidChangeWorkspaceFolders(() => scanWorkspace(false)),
   );
 
-  const mode = vscode.workspace.getConfiguration("repoSafety").get<string>("scanOnOpen", "untrusted");
-  if (mode === "always" || (mode === "untrusted" && !vscode.workspace.isTrusted)) {
+  if (shouldScanOnOpen(settings().get<ScanMode>("scanOnOpen", "new"), vscode.workspace.isTrusted, context.workspaceState.get(SCANNED, false))) {
     void scanWorkspace(false);
   }
 }
 
 export function deactivate() {}
 
-/** Scan every workspace folder. Reading files only: nothing from the folder is executed. */
-async function scanWorkspace(userRequested: boolean) {
-  const folders = vscode.workspace.workspaceFolders?.filter((f) => f.uri.scheme === "file") ?? [];
-  if (folders.length === 0) {
-    if (userRequested) void vscode.window.showInformationMessage("Repo-Safety: open a folder first, or use \"Scan a Folder Without Opening It\".");
-    return;
-  }
-
-  setStatus("scanning");
-  diagnostics.clear();
-  lastReports = [];
-  try {
-    for (const folder of folders) {
-      const report = await scanFolder(folder.uri.fsPath, { label: folder.name });
-      lastReports.push(report);
-      applyDiagnostics(folder.uri, report);
-    }
-  } catch (err) {
-    setStatus("error");
-    output.appendLine(`Scan failed: ${(err as Error).message}`);
-    if (userRequested) void vscode.window.showErrorMessage(`Repo-Safety: ${(err as Error).message}`);
-    return;
-  }
-
-  const worst = lastReports.find((r) => r.verdict === "dangerous") ?? lastReports.find((r) => r.verdict === "suspicious") ?? lastReports[0]!;
-  setStatus(worst.verdict);
-  writeOutput();
-
-  const note = notification(worst, vscode.workspace.isTrusted);
-  if (note) {
-    const show = note.kind === "error" ? vscode.window.showErrorMessage : vscode.window.showWarningMessage;
-    const actions = ["Show findings", "Full report"];
-    const choice = await show(note.message, { modal: note.kind === "error" && !vscode.workspace.isTrusted }, ...actions);
-    if (choice === "Show findings") void vscode.commands.executeCommand("workbench.actions.view.problems");
-    if (choice === "Full report") showReport();
-  } else if (userRequested) {
-    void vscode.window.showInformationMessage("Repo-Safety: no known traps found. This lowers risk but can't guarantee safety.");
-  }
+function worstOf(reports: ScanReport[]): ScanReport {
+  return reports.find((r) => r.verdict === "dangerous") ?? reports.find((r) => r.verdict === "suspicious") ?? reports[0]!;
 }
 
-/** Scan a folder or ZIP that is NOT open, so nothing in it can run before you decide. */
-async function scanExternal(uri: vscode.Uri, kind: "folder" | "zip") {
-  try {
-    const report = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: `Repo-Safety: scanning ${uri.fsPath}` },
-      () => (kind === "folder" ? scanFolder(uri.fsPath) : scanZip(uri.fsPath)),
-    );
-    lastReports = [report];
-    writeOutput();
-    output.show(true);
-    const note = notification(report, false);
-    if (note) void (note.kind === "error" ? vscode.window.showErrorMessage(note.message) : vscode.window.showWarningMessage(note.message));
-    else void vscode.window.showInformationMessage("Repo-Safety: no known traps found. This lowers risk but can't guarantee safety.");
-  } catch (err) {
-    const msg = err instanceof IngestError ? `Rejected: ${err.message}` : (err as Error).message;
-    void vscode.window.showErrorMessage(`Repo-Safety: ${msg}`);
-  }
-}
-
-function applyDiagnostics(root: vscode.Uri, report: ScanReport) {
-  const byFile = new Map<string, vscode.Diagnostic[]>();
-  for (const spec of toDiagnosticSpecs(report)) {
-    const d = new vscode.Diagnostic(new vscode.Range(spec.line, 0, spec.line, Number.MAX_SAFE_INTEGER), spec.message, LEVELS[spec.level]);
-    d.source = "Repo-Safety";
-    d.code = spec.code;
-    const list = byFile.get(spec.file) ?? [];
-    list.push(d);
-    byFile.set(spec.file, list);
-  }
-  for (const [file, list] of byFile) diagnostics.set(vscode.Uri.joinPath(root, ...file.split("/")), list);
-}
-
-function setStatus(v: Parameters<typeof statusText>[0]) {
-  const s = statusText(v);
-  status.text = s.text;
-  status.tooltip = s.tooltip;
-  status.backgroundColor = v === "dangerous" ? new vscode.ThemeColor("statusBarItem.errorBackground") : v === "suspicious" ? new vscode.ThemeColor("statusBarItem.warningBackground") : undefined;
-  status.show();
-}
-
-function writeOutput() {
-  output.clear();
-  for (const r of lastReports) {
-    output.appendLine(formatText(r));
-    output.appendLine("");
-  }
-}
-
-function showReport() {
-  if (lastReports.length === 0) {
-    void vscode.commands.executeCommand("repoSafety.scanWorkspace");
-    return;
-  }
-  output.show(true);
+function describe(err: unknown): string {
+  return err instanceof IngestError ? `Rejected: ${err.message} Treat this project as unsafe.` : (err as Error).message;
 }

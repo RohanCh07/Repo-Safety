@@ -1,8 +1,8 @@
 {
   "name": "repo-safety-vscode",
-  "displayName": "Repo-Safety: Is This Repo Safe?",
-  "description": "Checks untrusted folders for auto-run traps (VS Code tasks, install scripts, git hooks, hidden code) before you trust them.",
-  "version": "0.1.0",
+  "displayName": "Repo-Safety: Check Before You Open",
+  "description": "Checks a repo, folder, ZIP or terminal command from a stranger for traps that run code, before you clone, open or trust it.",
+  "version": "0.2.0",
   "publisher": "rohanch07",
   "license": "MIT",
   "private": true,
@@ -22,7 +22,7 @@
     "malware",
     "workspace trust",
     "take-home",
-    "interview"
+    "supply chain"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -37,8 +37,13 @@
   "contributes": {
     "commands": [
       {
-        "command": "repoSafety.scanWorkspace",
-        "title": "Scan This Workspace",
+        "command": "repoSafety.scanLink",
+        "title": "Check a Repo Link Before Cloning…",
+        "category": "Repo-Safety"
+      },
+      {
+        "command": "repoSafety.checkCommand",
+        "title": "Check a Command Before Running It…",
         "category": "Repo-Safety"
       },
       {
@@ -49,6 +54,11 @@
       {
         "command": "repoSafety.scanZip",
         "title": "Scan a ZIP File…",
+        "category": "Repo-Safety"
+      },
+      {
+        "command": "repoSafety.scanWorkspace",
+        "title": "Scan This Workspace",
         "category": "Repo-Safety"
       },
       {
@@ -63,12 +73,22 @@
         "repoSafety.scanOnOpen": {
           "type": "string",
           "enum": [
-            "untrusted",
+            "new",
             "always",
             "never"
           ],
-          "default": "untrusted",
-          "markdownDescription": "When to scan automatically on startup. `untrusted` scans folders that are still in Restricted Mode."
+          "default": "new",
+          "enumDescriptions": [
+            "Folders in Restricted Mode, and every folder the first time you open it",
+            "Every time a folder opens",
+            "Only when you run a scan yourself"
+          ],
+          "description": "When to scan automatically."
+        },
+        "repoSafety.checkPackagesOnline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Ask npm and PyPI whether the project's dependencies exist, are brand new, or were removed as malware. Sends package names to those registries. Always on when you check a link."
         }
       }
     }
@@ -77,14 +97,21 @@
     "build": "node esbuild.mjs",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "package": "pnpm build && vsce package --no-dependencies"
+    "package": "node esbuild.mjs --minify && vsce package --no-dependencies"
   },
   "devDependencies": {
     "@repo-safety/core": "workspace:*",
+    "@repo-safety/remote": "workspace:*",
     "@types/node": "^26.6.6",
     "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
+  },
+  "icon": "icon.png",
+  "homepage": "https://github.com/RohanCh07/Repo-Safety#readme",
+  "bugs": {
+    "url": "https://github.com/RohanCh07/Repo-Safety/issues"
   }
 }
