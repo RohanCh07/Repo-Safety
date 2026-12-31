@@ -1,0 +1,21 @@
+@import "@repo-safety/ui/fonts.css";
+@import "@repo-safety/ui/ui.css";
+
+/* Surfaces and text follow the person's own theme. The meaning of the colours doesn't change. */
+body { padding: 0; }
+body[class] .rs.rs {
+  --fg: var(--vscode-foreground);
+  --soft: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  --tray: color-mix(in srgb, var(--steel) 9%, var(--bg));
+  --line: var(--vscode-panel-border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+  --desk: color-mix(in srgb, var(--steel) 16%, var(--bg));
+  --mono: var(--vscode-editor-font-family), "Commit Mono", monospace;
+  font-size: 14px;
+}
+body[class] .rs .checker form, body[class] .rs .checker .files, body[class] .rs .tabs button[aria-selected="true"] { color: var(--fg); }
+body[class] .rs .note { color: var(--soft); }
+body[class] .rs .message { color: color-mix(in srgb, var(--threat) 65%, var(--fg)); }
+body[class] .rs .field input, body[class] .rs .field textarea { background: var(--vscode-input-background); color: var(--vscode-input-foreground); box-shadow: inset 0 0 0 1px var(--vscode-input-border, color-mix(in srgb, var(--fg) 25%, transparent)); }
+body[class] .rs .field ::placeholder { color: var(--vscode-input-placeholderForeground); }
+/* High contrast themes ask for outlines instead of tints. */
+.vscode-high-contrast .rs .item, .vscode-high-contrast .rs .verdict, .vscode-high-contrast .rs .checker { outline: 1px solid var(--vscode-contrastBorder); }

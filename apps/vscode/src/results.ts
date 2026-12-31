@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { formatText, type ScanReport, type Verdict } from "@repo-safety/core";
+import type { ScanReport, Verdict } from "@repo-safety/core";
 import { statusText, toDiagnosticSpecs, type Notice } from "./present.js";
 
 const LEVELS = {
@@ -8,15 +8,13 @@ const LEVELS = {
   information: vscode.DiagnosticSeverity.Information,
 };
 
-/** Where scan results appear: Problems panel, status bar and output channel. */
+/** Where scan results appear in VS Code itself: Problems panel, status bar and messages. */
 export class Results implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection("repo-safety");
-  private readonly output = vscode.window.createOutputChannel("Repo-Safety");
   private readonly status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-  hasReport = false;
 
-  constructor() {
-    this.status.command = "repoSafety.showReport";
+  constructor(private readonly showReport: (folder: boolean) => void) {
+    this.status.command = { command: "repoSafety.showReport", title: "Show report", arguments: ["folder"] };
   }
 
   setStatus(v: Verdict | "scanning" | "error") {
@@ -43,32 +41,17 @@ export class Results implements vscode.Disposable {
     for (const [file, list] of byFile) this.diagnostics.set(vscode.Uri.joinPath(root, ...file.split("/")), list);
   }
 
-  write(reports: ScanReport[]) {
-    this.writeText(reports.map((r) => formatText(r)).join("\n\n"));
-  }
-
-  writeText(text: string) {
-    this.output.clear();
-    this.output.appendLine(text);
-    this.hasReport = true;
-  }
-
-  show() {
-    this.output.show(true);
-  }
-
   /** Show a message and handle its buttons. */
   async notify(n: Notice, opts: { modal?: boolean; problems?: boolean } = {}) {
     const show = { error: vscode.window.showErrorMessage, warning: vscode.window.showWarningMessage, info: vscode.window.showInformationMessage }[n.kind];
     const actions = n.kind === "info" ? [] : [...(opts.problems ? ["Show findings"] : []), "Full report"];
     const choice = await show(n.message, { modal: opts.modal ?? false }, ...actions);
     if (choice === "Show findings") void vscode.commands.executeCommand("workbench.actions.view.problems");
-    if (choice === "Full report") this.show();
+    if (choice === "Full report") this.showReport(opts.problems ?? false);
   }
 
   dispose() {
     this.diagnostics.dispose();
-    this.output.dispose();
     this.status.dispose();
   }
 }

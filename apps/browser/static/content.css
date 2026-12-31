@@ -1,18 +1,25 @@
+/* The badge sits inside the site's own header, so it uses the site-neutral system font and solid colours that work on light and dark pages. */
 .repo-safety-badge {
   all: initial;
-  display: inline-flex; align-items: center; gap: 6px;
-  margin-left: 8px; padding: 1px 9px 1px 7px; border-radius: 4px;
-  font: 600 12px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
-  border: 1px solid #b9c7d4; cursor: pointer; white-space: nowrap; vertical-align: middle;
-  background: #f2f6f9; color: #33485e;
+  display: inline-flex; align-items: center; gap: 5px;
+  box-sizing: border-box; height: 24px; margin-left: 8px; padding: 0 9px 0 6px; border-radius: 5px;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap; vertical-align: middle; cursor: pointer;
+  background: #0c2340; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  --repo-safety-folder: #5aa2ea; --repo-safety-item: #ff9d3d;
 }
-.repo-safety-badge:hover { border-color: currentColor; }
+.repo-safety-badge:hover, .repo-safety-badge[aria-expanded="true"] { background: #17406f; }
 .repo-safety-badge:focus-visible { outline: 3px solid #f08a24; outline-offset: 2px; }
-.repo-safety-badge.floating { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; font-size: 13px; line-height: 26px; }
-.repo-safety-badge[data-verdict="dangerous"] { background: #c81e34; color: #fff; border-color: #c81e34; }
-.repo-safety-badge[data-verdict="suspicious"] { background: #fdecd8; color: #8a4300; border-color: #eab679; }
-.repo-safety-badge[data-verdict="clear"] { background: #e4f3ea; color: #175c3a; border-color: #a5d2b8; }
-.repo-safety-mark { all: initial; width: 8px; height: 8px; border-radius: 2px; background: currentColor; color: inherit; display: inline-block; }
-.repo-safety-badge[data-verdict="dangerous"] .repo-safety-mark { background: #fff; }
-.repo-safety-badge[data-verdict="suspicious"] .repo-safety-mark { background: #8a4300; }
-.repo-safety-badge[data-verdict="clear"] .repo-safety-mark { background: #175c3a; }
+.repo-safety-badge.floating { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; height: 34px; margin: 0; padding: 0 13px 0 10px; font-size: 14px; box-shadow: 0 4px 16px rgb(8 24 46 / 0.3); }
+.repo-safety-badge[data-verdict="dangerous"] { background: #c81e34; --repo-safety-folder: #fff; --repo-safety-item: #c81e34; }
+.repo-safety-badge[data-verdict="dangerous"]:is(:hover, [aria-expanded="true"]) { background: #a3142a; --repo-safety-item: #a3142a; }
+.repo-safety-badge[data-verdict="suspicious"] { background: #ffb566; color: #0c2340; --repo-safety-folder: #0c2340; --repo-safety-item: #ffb566; }
+.repo-safety-badge[data-verdict="suspicious"]:is(:hover, [aria-expanded="true"]) { background: #ffa347; }
+.repo-safety-badge[data-verdict="clear"] { background: #cfe9db; color: #0f4229; --repo-safety-folder: #2f9463; --repo-safety-item: #cfe9db; }
+.repo-safety-badge[data-verdict="clear"]:is(:hover, [aria-expanded="true"]) { background: #b5dcc7; }
+.repo-safety-mark { flex: none; width: 15px; height: 15px; pointer-events: none; }
+.repo-safety-folder { fill: var(--repo-safety-folder); }
+.repo-safety-item { fill: var(--repo-safety-item); }
+.repo-safety-badge[data-verdict="scanning"] .repo-safety-item { animation: repo-safety-look 0.9s ease-in-out infinite alternate; }
+@keyframes repo-safety-look { from { transform: translateX(-9px); } to { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .repo-safety-badge .repo-safety-item { animation: none !important; } }

@@ -1,4 +1,19 @@
-import { loadSettings } from "./shared.js";
+import { FOLDER, h, icon, ITEM, mark } from "@repo-safety/ui";
+import { badgeLabel, loadSettings, type BadgeVerdict } from "./shared.js";
+
+if (matchMedia("(prefers-color-scheme: dark)").matches) document.body.classList.add("dark");
+document.getElementById("brand")!.prepend(mark());
+
+const LEGEND: [BadgeVerdict, string][] = [
+  ["dangerous", "A trap was found. Don’t open or install the project."],
+  ["suspicious", "Something is worth checking first. The report says what and where."],
+  ["clear", "No known traps. This lowers the risk but can’t guarantee safety."],
+  ["ask", "Not checked yet. Click the badge to check it."],
+];
+for (const [verdict, meaning] of LEGEND) {
+  const badge = h("span", { class: "repo-safety-badge", "data-verdict": verdict }, icon("repo-safety-mark", [["repo-safety-folder", FOLDER], ["repo-safety-item", ITEM]]), badgeLabel({ verdict }).text);
+  document.getElementById("legend")!.append(h("div", {}, h("dt", {}, badge), h("dd", {}, meaning)));
+}
 
 const api = document.getElementById("api") as HTMLInputElement;
 const auto = document.getElementById("auto") as HTMLInputElement;

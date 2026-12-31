@@ -59,14 +59,44 @@
       {
         "command": "repoSafety.scanWorkspace",
         "title": "Scan This Workspace",
-        "category": "Repo-Safety"
+        "category": "Repo-Safety",
+        "icon": "$(refresh)"
       },
       {
         "command": "repoSafety.showReport",
         "title": "Show Last Report",
-        "category": "Repo-Safety"
+        "category": "Repo-Safety",
+        "icon": "$(open-preview)"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "repoSafety",
+          "title": "Repo-Safety",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "repoSafety": [
+        {
+          "type": "webview",
+          "id": "repoSafety.home",
+          "name": "Check",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "repoSafety.scanWorkspace",
+          "when": "view == repoSafety.home && workspaceFolderCount > 0",
+          "group": "navigation@1"
+        }
+      ]
+    },
     "configuration": {
       "title": "Repo-Safety",
       "properties": {
@@ -102,6 +132,7 @@
   "devDependencies": {
     "@repo-safety/core": "workspace:*",
     "@repo-safety/remote": "workspace:*",
+    "@repo-safety/ui": "workspace:*",
     "@types/node": "^26.6.6",
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "^4.1.1",

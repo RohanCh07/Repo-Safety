@@ -17,5 +17,5 @@
     }
   ],
   "options_ui": { "page": "options.html", "open_in_tab": true },
-  "action": { "default_title": "Check a repo or command with Repo-Safety" }
+  "action": { "default_title": "Check a repo or command with Repo-Safety", "default_popup": "popup.html" }
 }

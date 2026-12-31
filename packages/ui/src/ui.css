@@ -1,0 +1,152 @@
+/* The look comes from airport baggage X-ray machines, like the landing page.
+   Colour carries meaning: blue is ordinary, orange is something to check, and
+   red is only ever a detected trap. Dark themes use the machine's inverted view.
+   Sizes are in px because these parts also live inside other people's pages. */
+
+.rs {
+  --bg: #ffffff;
+  --fg: #0c2340;
+  --soft: #41566d;
+  --tray: #edf3f8;
+  --line: #c6d3de;
+  --steel: #2a6db0;
+  --organic: #f08a24;
+  --plant: #2f9463;
+  --threat: #c81e34;
+  --desk: #0c2340;
+  --clear-bg: #cfe9db;
+  --clear-fg: #0c2340;
+  --blend: multiply;
+  --edge: 58%;
+  --fill: 24%;
+  --sans: "Sofia Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Commit Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --pad: 18px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 15px/1.4 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.rs.dark, .dark .rs, .vscode-dark .rs, .vscode-high-contrast:not(.vscode-high-contrast-light) .rs {
+  --bg: #0b1a2e;
+  --fg: #eaf2f9;
+  --soft: #a3b7ca;
+  --tray: #10233c;
+  --line: #2a415c;
+  --steel: #5aa2ea;
+  --organic: #ff9d3d;
+  --plant: #4fc78b;
+  --threat: #d9293f;
+  --desk: #14304f;
+  --clear-bg: #174a34;
+  --clear-fg: #e3f7ec;
+  --blend: screen;
+  --edge: 70%;
+  --fill: 30%;
+}
+
+.rs, .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }
+.rs h1, .rs h2, .rs h3, .rs p, .rs ul, .rs ol { margin: 0; padding: 0; }
+.rs ul, .rs ol { list-style: none; }
+.rs h1 { font-size: 34px; font-weight: 850; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
+.rs p { text-wrap: pretty; }
+.rs code { padding: 0; background: none; color: inherit; font: 12px/1.5 var(--mono); }
+.rs button, .rs input, .rs textarea { font: inherit; color: inherit; }
+.rs button { cursor: pointer; }
+.rs [hidden] { display: none !important; }
+.rs :focus-visible { outline: 3px solid var(--organic); outline-offset: 2px; }
+
+.rs .mark { flex: none; width: 24px; height: 24px; }
+.rs .mark-folder { fill: var(--steel); }
+.rs .mark-item { fill: var(--organic); }
+.rs .brand { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+
+.rs .button { padding: 7px 14px; border: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 13%, transparent); font-weight: 700; text-decoration: none; }
+.rs .button:hover { background: color-mix(in srgb, currentColor 24%, transparent); }
+.rs .button.strong { background: var(--on, var(--fg)); color: var(--under, var(--bg)); }
+.rs .button.strong:hover { background: color-mix(in srgb, var(--on, var(--fg)) 86%, var(--under, var(--bg))); }
+.rs .primary { flex: none; padding: 9px 16px; border: 0; border-radius: 4px; background: var(--organic); color: #0c2340; font-weight: 750; white-space: nowrap; }
+.rs .primary:hover { background: #ffad5c; }
+.rs .link { padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-decoration-color: var(--steel); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.rs .link:hover { text-decoration-color: currentColor; }
+
+/* The answer */
+.rs .verdict { --on: var(--fg); --under: var(--bg); padding: 18px var(--pad) 20px; background: var(--tray); color: var(--on); }
+.rs .verdict[data-verdict="dangerous"] { --on: #ffffff; --under: #a3142a; background: var(--threat); }
+.rs .verdict[data-verdict="suspicious"] { --on: #0c2340; --under: #ffffff; background: #ffb566; }
+.rs .verdict[data-verdict="clear"] { --on: var(--clear-fg); --under: var(--clear-bg); background: var(--clear-bg); }
+.rs .verdict :focus-visible { outline-color: currentColor; }
+.rs .target { overflow: hidden; margin-bottom: 6px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.rs .summary { margin-top: 10px; }
+.rs .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.rs .lead { margin-top: 12px; font-weight: 700; }
+.rs .reasons { margin-top: 2px; padding-left: 18px; list-style: disc; }
+/* The one entrance: the beam passes once and leaves the answer behind it. */
+.rs .reveal { position: relative; animation: rs-wipe 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
+.rs .reveal::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--on); opacity: 0; animation: rs-beam 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
+@keyframes rs-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes rs-beam { from { left: 0; opacity: 1; } 95% { opacity: 1; } to { left: calc(100% - 3px); opacity: 1; } }
+
+/* The bag. Items touch and overlap, so their colours mix as they do on a real screen. */
+.rs .bag { isolation: isolate; padding: 14px 0; background: radial-gradient(130% 120% at 75% 35%, var(--bg), var(--tray)); }
+.rs .bag li { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; height: 36px; padding: 0 var(--pad); }
+.rs .step { align-self: center; font-weight: 650; white-space: nowrap; }
+.rs .item {
+  --c: var(--steel); position: relative; display: flex; align-items: center; min-width: 0; margin-block: -3px; padding: 0 12px;
+  border-radius: 4px; color: var(--soft); font-size: 14px; white-space: nowrap; mix-blend-mode: var(--blend);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) calc(var(--fill) * 0.8), var(--bg)), color-mix(in srgb, var(--c) calc(var(--fill) * 0.4), var(--bg)) 40%, color-mix(in srgb, var(--c) calc(var(--fill) * 0.7), var(--bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) calc(var(--edge) * 0.6), var(--bg));
+}
+.rs .bag li:nth-child(2n):not([data-severity]) .item { padding-inline: 12px 34px; }
+.rs .bag li:nth-child(3n):not([data-severity]) .item { padding-inline: 38px 16px; }
+.rs li[data-severity] .item {
+  --c: var(--organic); z-index: 1; gap: 10px; padding: 0 0 0 12px; color: var(--fg); mix-blend-mode: normal;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 36%, var(--bg)), color-mix(in srgb, var(--c) 20%, var(--bg)) 40%, color-mix(in srgb, var(--c) 32%, var(--bg)));
+  box-shadow: inset 0 0 0 1.5px var(--c);
+}
+.rs li[data-severity="dangerous"] .item { margin-block: -1px; box-shadow: inset 0 0 0 2px var(--threat); }
+.rs .item code { overflow: hidden; text-overflow: ellipsis; }
+.rs .tag { align-self: stretch; display: flex; align-items: center; padding: 0 10px; border-radius: 0 4px 4px 0; background: var(--c); color: #0c2340; font-weight: 750; }
+.rs li[data-severity="dangerous"] .tag { background: var(--threat); color: #fff; }
+.rs .pick { display: flex; align-items: stretch; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: none; }
+.rs .pick:hover code { text-decoration: underline; }
+
+/* Scanning */
+.rs .scanning { padding: 18px 0 0; background: var(--tray); }
+.rs .scanning > p, .rs .scanning > h1 { padding-inline: var(--pad); }
+.rs .belt { position: relative; height: 92px; margin-top: 18px; overflow: hidden; border-bottom: 3px solid var(--fg); }
+.rs .belt div { position: absolute; inset: 0; }
+.rs .belt .before { clip-path: inset(0 50% 0 0); }
+.rs .belt .after { clip-path: inset(0 0 0 50%); background: var(--bg); }
+.rs .belt b { position: absolute; inset: 0 auto 0 50%; width: 3px; margin-left: -1.5px; background: var(--fg); }
+.rs .belt i { --c: var(--steel); position: absolute; bottom: 0; left: -150px; width: 120px; height: 52px; border-radius: 4px 4px 0 0; animation: rs-belt 6s linear infinite; }
+.rs .belt i.plant { --c: var(--plant); }
+.rs .belt i.organic { --c: var(--organic); }
+.rs .belt .before i { background: color-mix(in srgb, var(--soft) 72%, var(--tray)); }
+.rs .belt .after i { mix-blend-mode: var(--blend); background: color-mix(in srgb, var(--c) 30%, var(--bg)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 65%, var(--bg)); }
+.rs .belt i:nth-child(2) { width: 74px; height: 34px; animation-delay: -1.5s; }
+.rs .belt i:nth-child(3) { width: 96px; height: 62px; animation-delay: -3s; }
+.rs .belt i:nth-child(4) { width: 138px; height: 42px; animation-delay: -4.5s; }
+@keyframes rs-belt { to { transform: translateX(calc(100cqw + 300px)); } }
+.rs .belt { container-type: inline-size; }
+
+/* Checking something else */
+.rs .tabs { display: flex; gap: 2px; padding-inline: var(--pad); }
+.rs .tabs button { padding: 8px 13px; border: 0; border-radius: 5px 5px 0 0; background: none; color: var(--soft); font-weight: 650; }
+.rs .tabs button:hover { color: var(--fg); }
+.rs .tabs button[aria-selected="true"] { background: var(--desk); color: #fff; }
+.rs .checker form, .rs .checker .files { padding: 16px var(--pad) 18px; background: var(--desk); color: #fff; }
+.rs .checker label { display: block; margin-bottom: 8px; font-weight: 600; }
+.rs .field { display: flex; gap: 8px; }
+.rs .field input, .rs .field textarea { flex: 1; min-width: 0; padding: 9px 11px; border: 0; border-radius: 4px; background: #fff; color: #0c2340; }
+.rs .field textarea { font: 13px/1.45 var(--mono); resize: vertical; }
+.rs .field ::placeholder { color: #61758a; opacity: 1; }
+.rs .note { margin-top: 9px; color: #c8d6e3; font-size: 14px; }
+.rs .message { color: #ffc48a; font-weight: 600; }
+.rs .message:not(:empty) { margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rs .reveal, .rs .reveal::after { animation: none; }
+  .rs .belt { display: none; }
+  .rs .scanning { padding-bottom: 20px; }
+}

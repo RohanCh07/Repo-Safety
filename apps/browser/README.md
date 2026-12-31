@@ -1,9 +1,10 @@
 # Repo-Safety for the browser
 
-Puts the verdict next to the repo's name on GitHub, GitLab and Bitbucket. Click it for the full report.
+Puts the verdict next to the repo's name on GitHub, GitLab and Bitbucket. Click it to see what each step, such as opening the folder or installing the packages, would set off.
 
+- **Toolbar button:** the answer for the repo in the current tab, or a place to paste a repo link or a command.
 - **Right-click a repo link** and choose "Check this repo with Repo-Safety" before you open it.
-- **Select a command** on any page and choose "Check this command with Repo-Safety". It is checked on the page that opens, not sent to the server.
+- **Select a command** on any page and choose "Check this command with Repo-Safety". It is checked on your computer, not sent to the server.
 
 ## What it sends
 
@@ -26,6 +27,9 @@ For a store build, set the address of your server: `REPO_SAFETY_API=https://your
 | File | Role |
 |---|---|
 | `src/content.ts` | Finds the repo and commit on the page, draws the badge |
+| `src/panel.ts` | The panel that opens from the badge |
+| `src/popup.ts` | The toolbar popup |
+| `src/result.ts` | The answer for one repo, used by both |
 | `src/background.ts` | Talks to the server, right-click menu, toolbar icon |
 | `src/shared.ts` | Page addresses, badge text and settings |
 | `static/` | Manifest, styles, icons, options page |
