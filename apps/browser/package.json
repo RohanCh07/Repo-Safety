@@ -1,8 +1,8 @@
 {
   "name": "@repo-safety/browser",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Browser extension that shows a Repo-Safety risk badge on GitHub repository pages.",
+  "description": "Browser extension that shows a Repo-Safety verdict on GitHub, GitLab and Bitbucket.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
